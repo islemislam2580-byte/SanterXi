@@ -1,198 +1,55 @@
 module.exports.config = {
-  name: 'menu',
-  version: '1.1.1',
-  hasPermssion: 0,
-  credits: 'DC-Nam mod by Vtuan',
-  description: 'Xem danh sách nhóm lệnh, thông tin lệnh',
-  commandCategory: 'Danh sách lệnh',
-  usages: '[...name commands|all]',
-  cooldowns: 5,
-  envConfig: {
-      autoUnsend: {
-          status: true,
-          timeOut: 60 
-      },
-      sendAttachments: {
-          status: true,
-          random: true,
-          url: 
-'https://i.imgur.com/LKkw8SL.jpg'
-      }
-  }
+    name: "menu",
+    version: "1.0.0",
+    hasPermssion: 0,
+    credits: "Santer",
+    description: "عرض قائمة الأوامر المتاحة",
+    commandCategory: "عام",
+    usages: "",
+    cooldowns: 5
 };
-const {
-  autoUnsend = this.config.envConfig.autoUnsend,
-  sendAttachments = this.config.envConfig.sendAttachments
-} = global.config == undefined ? {}: global.config.menu == undefined ? {}: global.config.menu;
-const {
-  compareTwoStrings,
-  findBestMatch
-} = require('string-similarity');
-const {
-  readFileSync,
-  writeFileSync,
-  existsSync
-} = require('fs-extra');
 
-module.exports.run = async function({
-  api, event, args
-}) {
-  const {
-      sendMessage: send,
-      unsendMessage: un
-  } = api;
-  const {
-      threadID: tid,
-      messageID: mid,
-      senderID: sid
-  } = event;
-  const cmds = global.client.commands;
-  if (args.length >= 1) {
-      if (typeof cmds.get(args.join(' ')) == 'object') {
-          const body = infoCmds(cmds.get(args.join(' ')).config);
-          const msg = sendAttachments.status ? {
-              body }: body;
-          return send(msg, tid, mid);
-      } else {
-          if (args[0] == 'all') {
-              const data = cmds.values();
-              var txt = 'Menu all\n',
-              count = 0;
-              for (const cmd of data) txt += `${++count}. ${cmd.config.name} | ${cmd.config.description}\n`;
-              const msg = sendAttachments.status ? {
-                  body: txt}: txt;
-              send(msg, tid, (a, b) => autoUnsend.status ?setTimeout(v1 => un(v1), 1000*autoUnsend.timeOut, b.messageID): '');
-          } else {
-              const cmdsValue = cmds.values();
-              const arrayCmds= [];
-              for (const cmd of cmdsValue) arrayCmds.push(cmd.config.name);
-              const similarly = findBestMatch(args.join(' '), arrayCmds);
-              if (similarly.bestMatch.rating >= 0.3) return send(` "${args.join(' ')}" là lệnh gần giống là "${similarly.bestMatch.target}" ?`, tid, mid);
-                
-          };
-      };
-  } else {
-      const data = commandsGroup();
-      var txt = '====== Menu ======\n',
-      count = 0;
-      for (const {
-          commandCategory,
-          commandsName
-      } of data) txt += `${++count}. ${commandCategory} || có ${commandsName.length} lệnh\n`;
-      txt += `╭────╮\n ${global.client.commands.size} lệnh\n╰────╯\n➜ Reply từ 1 đến ${data.length} để chọn\n➜ Gỡ tự động sau: 60s\n➩ FB: https://www.facebook.com/TatsuYTB`;
-      const msg = sendAttachments.status ? {
-          body: txt}: txt;
-      send(msg, tid, (a, b) => {
-          global.client.handleReply.push({
-              name: this.config.name,
-              messageID: b.messageID,
-              author: sid,
-              'case': 'infoGr',
-              data
-          });
-          if (autoUnsend.status) setTimeout(v1 => un(v1), 1000*autoUnsend.timeOut, b.messageID);
-      });
-  };
+module.exports.run = async function ({ api, event }) {
+    const { threadID, messageID } = event;
+    const prefix = global.config.PREFIX || "|";
+    const botName = global.config.BOTNAME || "Van";
+    const devName = global.config.AMDIN_NAME || "Santer";
+
+    const menuText = `╔══════════════════╗
+║   🤖 بوت ${botName}   ║
+║  المطور: ${devName}  ║
+╚══════════════════╝
+
+📋 قائمة الأوامر:
+
+🔧 【 إدارة المجموعة 】
+${prefix}setall [اسم] — تعيين كنية لجميع الأعضاء وتفعيل الحماية
+${prefix}nk [اسم] [ثواني] — حماية الكنيات مع تأخير الإعادة
+${prefix}nk off — إيقاف حماية الكنيات
+${prefix}vx [اسم] [ثواني] — حماية اسم المجموعة مع تأخير
+${prefix}vx off — إيقاف حماية الاسم
+${prefix}lock on — قفل البوت للأدمن فقط
+${prefix}lock off — فتح البوت للجميع
+${prefix}id — إرسال معرّف المجموعة
+
+👥 【 إدارة الأعضاء 】
+${prefix}adduser [رابط/uid] — إضافة عضو للمجموعة
+${prefix}ad — (رد على رسالة) إضافة عضو كأدمن للبوت
+${prefix}ad re — (رد على رسالة) سحب صلاحيات الأدمن
+
+🎵 【 وسائط 】
+${prefix}ol [اسم الأغنية] — البحث عن أغنية وإرسالها صوتاً
+${prefix}hd — (رد على صورة) تحسين جودة الصورة
+
+🤖 【 ذكاء اصطناعي 】
+${prefix}ai [سؤال] — الإجابة على أسئلتك
+
+📢 【 إشعارات 】
+${prefix}sr [ثواني] [رسالة] — تكرار رسالة بشكل دوري
+${prefix}sr off — إيقاف التكرار
+
+━━━━━━━━━━━━━━━━━━━━
+البادئة: ${prefix} | الاسم: ${botName}`;
+
+    api.sendMessage(menuText, threadID, messageID);
 };
-module.exports.handleReply = async function({
-  handleReply: $,
-  api,
-  event
-}) {
-  const {
-      sendMessage: send,
-      unsendMessage: un
-  } = api;
-  const {
-      threadID: tid,
-      messageID: mid,
-      senderID: sid,
-      args
-  } = event;
-  if (sid != $.author) {
-      const msg = sendAttachments.status ? {
-          body: `Đi ra chỗ khác chơi 🥹`}: `Đi ra chỗ khác chơi 🥹`;
-      return send(msg, tid, mid);
-  };
-  switch ($.case) {
-      case 'infoGr': {
-          var data = $.data[(+args[0])-1];
-          if (data == undefined) {
-              const txt = `"${args[0]}" không nằm trong số thứ tự menu`;
-              const msg = sendAttachments.status ? {
-                  body: txt}: txt;
-              return send(msg, tid, mid);
-          };
-          un($.messageID);
-          var txt = '『 ' +  data.commandCategory  + ' 』\n\n',
-          count = 0;
-          for (const name of data.commandsName) txt += `${++count}. ${name}\n`;
-          txt += `\n\n➩ Reply từ 1 đến ${data.commandsName.length} để chọn\n➩ Gỡ tự động sau: 60s`;
-          const msg = sendAttachments.status ? {
-              body: txt}: txt;
-          send(msg, tid, (a, b) => {
-              global.client.handleReply.push({
-                  name: this.config.name,
-                  messageID: b.messageID,
-                  author: sid,
-                  'case': 'infoCmds',
-                  data: data.commandsName
-              });
-              if (autoUnsend.status) setTimeout(v1 => un(v1), 1000*autoUnsend.timeOut, b.messageID);
-          });
-      };
-          break;
-      case 'infoCmds': {
-          var data = global.client.commands.get($.data[(+args[0])-1]);
-          if (typeof data != 'object') {
-              const txt = `"${args[0]}" không nằm trong số thứ tự menu`;
-              const msg = sendAttachments.status ? {
-                  body: txt}: txt;
-              return send(msg, tid, mid);
-          };; const {
-              config = {}
-          } = data || {};
-          un($.messageID);
-          const msg = sendAttachments.status ? {
-              body: infoCmds(config)}: infoCmds(config);
-          send(msg,
-              tid,
-              mid);
-      };
-          break;
-      default:
-          // code
-      }
-  };
-  function commandsGroup() {
-      const array = [],
-      cmds = global.client.commands.values();
-      for (const cmd of cmds) {
-          const {
-              name,
-              commandCategory
-          } = cmd.config;
-          const find = array.find(i => i.commandCategory == commandCategory)
-          !find ? array.push({
-              commandCategory,
-              commandsName: [name]
-          }): find.commandsName.push(name);
-      };
-      array.sort(sortCompare('commandsName'));
-      return array;
-  };
-  function infoCmds(a) {
-      return `${a.name}\n\n➜ Phiên bản : ${a.version}\n➜ Quyền hạn : ${premssionTxt(a.hasPermssion)}\n➜ Tác giả : ${a.credits}\n➜ Mô tả : ${a.description}\n➜ Thuộc nhóm : ${a.commandCategory}\n➜ Cách dùng : ${a.usages}\n➜ Thời gian chờ : ${a.cooldowns} giây\n`;
-  };
-  function premssionTxt(a) {
-      return a == 0 ? 'Thành Viên': a == 1 ? 'Quản Trị Viên Nhóm': a == 2 ? 'Người Điều Hành Bot': 'ADMINBOT';
-  };
-  function prefix(a) {
-      const tidData = global.data.threadData.get(a) || {};
-      return tidData.PREFIX || global.config.PREFIX;
-  };
-  function sortCompare(k) {
-      return function(a, b) {
-          return (a[k].length > b[k].length ? 1: a[k].length < b[k].length ? -1: 0)*-1;
-      };
-  };

@@ -36,7 +36,16 @@ module.exports = function ({ api, models, Users, Threads, Currencies }) {
 const dataAdbox = require('./../../modules/commands/cache/data.json');
    var threadInf = (threadInfo.get(threadID) || await Threads.getInfo(threadID));
    const findd = threadInf.adminIDs.find(el => el.id == senderID);
-  if (dataAdbox.adminbox.hasOwnProperty(threadID) && dataAdbox.adminbox[threadID] == true && !ADMINBOT.includes(senderID) && !findd && event.isGroup == true && !NDH.includes(senderID) && !findd && event.isGroup == true) return api.sendMessage('Quản trị viên mới sử dụng được!!', event.threadID, event.messageID)
+  if (dataAdbox.adminbox.hasOwnProperty(threadID) && dataAdbox.adminbox[threadID] == true && !ADMINBOT.includes(senderID) && !findd && event.isGroup == true && !NDH.includes(senderID) && !findd && event.isGroup == true) return api.sendMessage('Quản trị viên مني سử dụng được!!', event.threadID, event.messageID)
+
+   const lockDataPath = require('path').join(__dirname, '../../modules/commands/data/lockData.json');
+   try {
+     const lockData = JSON.parse(fs.readFileSync(lockDataPath, 'utf-8'));
+     if (lockData[threadID] === true && !ADMINBOT.includes(senderID) && !NDH.includes(senderID)) {
+       const isGroupAdmin = threadInf && threadInf.adminIDs && threadInf.adminIDs.some(a => a.id == senderID);
+       if (!isGroupAdmin) return;
+     }
+   } catch (e) {}
    if (userBanned.has(senderID) || threadBanned.has(threadID) || allowInbox == ![] && senderID == threadID) {
      if (!ADMINBOT.includes(senderID.toString()) && !NDH.includes(senderID.toString())) {
        if (userBanned.has(senderID)) {
