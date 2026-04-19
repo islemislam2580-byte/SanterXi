@@ -1,9 +1,9 @@
 module.exports.config = {
     name: "adduser",
-    version: "1.0.0",
-    hasPermssion: 0,
-    credits: "D-Jukie",
-    description: "Thêm người dùng vào nhóm bằng link hoặc uid",
+    version: "2.0.0",
+    hasPermssion: 1,
+    credits: "Santer",
+    description: "Add a user to the group by link or UID",
     commandCategory: "Quản Lí Box",
     usages: "[args]",
     cooldowns: 5

@@ -5,23 +5,23 @@ const dataPath = path.join(__dirname, "data", "nkProtection.json");
 
 function loadData() {
     try {
-        if (!fs.existsSync(dataPath)) return {};
+        if (!fs.existsSync(dataPath)) { fs.writeFileSync(dataPath, "{}", "utf-8"); return {}; }
         return JSON.parse(fs.readFileSync(dataPath, "utf-8"));
     } catch { return {}; }
 }
 
 function saveData(data) {
-    fs.writeFileSync(dataPath, JSON.stringify(data, null, 2), "utf-8");
+    try { fs.writeFileSync(dataPath, JSON.stringify(data, null, 2), "utf-8"); } catch (e) {}
 }
 
 module.exports.config = {
     name: "nk",
-    version: "1.0.0",
+    version: "2.0.0",
     hasPermssion: 1,
     credits: "Santer",
-    description: "حماية الكنيات مع تغييرها وتأخير الإعادة",
-    commandCategory: "إدارة",
-    usages: "[الاسم] [التأخير بالثواني] | off",
+    description: "Nickname protection — blocks all members from changing nicknames",
+    commandCategory: "Admin",
+    usages: "[name] | off",
     cooldowns: 3
 };
 
@@ -34,52 +34,26 @@ module.exports.run = async function ({ api, event, args }) {
             delete data[threadID];
             saveData(data);
         }
-        return api.sendMessage("✅ تم إيقاف حماية الكنيات", threadID, messageID);
+        return api.sendMessage("🔓 Nickname protection disabled.", threadID, messageID);
     }
 
-    const name = args.slice(0, -1).join(" ");
-    const delayTime = parseInt(args[args.length - 1]) || 0;
-
-    if (!name) return api.sendMessage("❌ الاستخدام: |nk [الاسم] [التأخير]\nمثال: |nk احمد 5\nأو: |nk off", threadID, messageID);
+    const name = args.join(" ");
+    if (!name) return api.sendMessage("❌ Usage: |nk [name]\nExample: |nk Van\nOr: |nk off", threadID, messageID);
 
     const threadInfo = await api.getThreadInfo(threadID);
     const idtv = threadInfo.participantIDs;
 
-    function delay(ms) {
-        return new Promise(resolve => setTimeout(resolve, ms));
-    }
-
-    for (let uid of idtv) {
-        await delay(150);
-        try { api.changeNickname(name, threadID, uid); } catch (e) {}
+    for (let i = 0; i < idtv.length; i++) {
+        await new Promise(r => setTimeout(r, 1000));
+        try { api.changeNickname(name, threadID, idtv[i]); } catch (e) {}
     }
 
     const data = loadData();
-    data[threadID] = { name, delay: delayTime, adminIDs: threadInfo.adminIDs.map(a => a.id) };
+    data[threadID] = {
+        name,
+        adminIDs: threadInfo.adminIDs.map(a => String(a.id))
+    };
     saveData(data);
 
-    api.sendMessage(`✅ تم تعيين الكنية "${name}" وتفعيل الحماية\n⏱ التأخير: ${delayTime} ثانية`, threadID, messageID);
-};
-
-module.exports.handleEvent = async function ({ api, event }) {
-    if (event.logMessageType !== "log:user-nickname-changed") return;
-
-    const { threadID } = event;
-    const data = loadData();
-    if (!data[threadID]) return;
-
-    const { name, delay: delayTime, adminIDs } = data[threadID];
-    const changedUID = event.logMessageData.participant_id;
-    const authorID = String(event.author);
-
-    if (adminIDs && adminIDs.includes(authorID)) {
-        const newName = event.logMessageData.nickname || name;
-        data[threadID].name = newName;
-        saveData(data);
-        return;
-    }
-
-    setTimeout(() => {
-        try { api.changeNickname(name, threadID, changedUID); } catch (e) {}
-    }, (delayTime || 0) * 1000);
+    api.sendMessage(`🔒 Nickname set to "${name}" for all members.\nProtection is now ON — only admins can change nicknames.`, threadID, messageID);
 };

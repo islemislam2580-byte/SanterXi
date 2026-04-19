@@ -3,13 +3,13 @@ module.exports.config = {
     version: "1.0.0",
     hasPermssion: 0,
     credits: "Santer",
-    description: "إرسال معرّف المجموعة",
-    commandCategory: "عام",
+    description: "Show group ID and your user ID",
+    commandCategory: "Info",
     usages: "",
     cooldowns: 3
 };
 
 module.exports.run = async function ({ api, event }) {
     const { threadID, messageID, senderID } = event;
-    api.sendMessage(`🆔 معرّف المجموعة:\n${threadID}\n\n👤 معرّفك:\n${senderID}`, threadID, messageID);
+    api.sendMessage(`🆔 Group ID:\n${threadID}\n\n👤 Your ID:\n${senderID}`, threadID, messageID);
 };

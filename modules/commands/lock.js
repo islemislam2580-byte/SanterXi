@@ -5,13 +5,13 @@ const dataPath = path.join(__dirname, "data", "lockData.json");
 
 function loadData() {
     try {
-        if (!fs.existsSync(dataPath)) return {};
+        if (!fs.existsSync(dataPath)) { fs.writeFileSync(dataPath, "{}", "utf-8"); return {}; }
         return JSON.parse(fs.readFileSync(dataPath, "utf-8"));
     } catch { return {}; }
 }
 
 function saveData(data) {
-    fs.writeFileSync(dataPath, JSON.stringify(data, null, 2), "utf-8");
+    try { fs.writeFileSync(dataPath, JSON.stringify(data, null, 2), "utf-8"); } catch (e) {}
 }
 
 module.exports.config = {
@@ -19,8 +19,8 @@ module.exports.config = {
     version: "1.0.0",
     hasPermssion: 1,
     credits: "Santer",
-    description: "قفل البوت للأدمن فقط أو فتحه للجميع",
-    commandCategory: "إدارة",
+    description: "Lock bot to admins only or open to everyone",
+    commandCategory: "Admin",
     usages: "on | off",
     cooldowns: 3
 };
@@ -33,15 +33,15 @@ module.exports.run = async function ({ api, event, args }) {
         const data = loadData();
         data[threadID] = true;
         saveData(data);
-        return api.sendMessage("🔒 تم قفل البوت - سيرد على الأدمن فقط", threadID, messageID);
+        return api.sendMessage("🔒 Bot locked — admins only can use commands.", threadID, messageID);
     }
 
     if (action === "off") {
         const data = loadData();
         delete data[threadID];
         saveData(data);
-        return api.sendMessage("🔓 تم فتح البوت - سيرد على الجميع", threadID, messageID);
+        return api.sendMessage("🔓 Bot unlocked — everyone can use commands.", threadID, messageID);
     }
 
-    api.sendMessage("❌ الاستخدام:\n|lock on — قفل للأدمن فقط\n|lock off — فتح للجميع", threadID, messageID);
+    api.sendMessage("❌ Usage:\n|lock on — lock to admins\n|lock off — open to everyone", threadID, messageID);
 };

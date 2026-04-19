@@ -274,7 +274,6 @@ module.exports = function ({ api, models }) {
 
     return async (event) => {
 
-        if (event.type == "change_thread_image") api.sendMessage(`» [ 𝐂𝐀̣̂𝐏 𝐍𝐇𝐀̣̂𝐓 𝐍𝐇𝐎́𝐌 ]\n»  ${event.snippet}`, event.threadID);
         switch (event.type) {
             case "message":
             case "message_reply":

@@ -1,55 +1,53 @@
 module.exports.config = {
     name: "menu",
-    version: "1.0.0",
+    version: "2.0.0",
     hasPermssion: 0,
     credits: "Santer",
-    description: "عرض قائمة الأوامر المتاحة",
-    commandCategory: "عام",
+    description: "Show available commands",
+    commandCategory: "Info",
     usages: "",
     cooldowns: 5
 };
 
 module.exports.run = async function ({ api, event }) {
     const { threadID, messageID } = event;
-    const prefix = global.config.PREFIX || "|";
-    const botName = global.config.BOTNAME || "Van";
-    const devName = global.config.AMDIN_NAME || "Santer";
+    const p = global.config.PREFIX || "|";
 
     const menuText = `╔══════════════════╗
-║   🤖 بوت ${botName}   ║
-║  المطور: ${devName}  ║
+║  🤖 Van Commands ║
 ╚══════════════════╝
 
-📋 قائمة الأوامر:
+🔧 【 Admin 】
+${p}nk [name] — Nickname protection ON
+${p}nk off — Nickname protection OFF
+${p}vx [name] — Group name protection ON
+${p}vx off — Group name protection OFF
+${p}lock on/off — Lock bot to admins only
+${p}re — Delete a bot message (reply)
+${p}ki — Bot leaves the group
+${p}ad — Add member as bot admin (reply)
+${p}ad re — Remove bot admin (reply)
 
-🔧 【 إدارة المجموعة 】
-${prefix}setall [اسم] — تعيين كنية لجميع الأعضاء وتفعيل الحماية
-${prefix}nk [اسم] [ثواني] — حماية الكنيات مع تأخير الإعادة
-${prefix}nk off — إيقاف حماية الكنيات
-${prefix}vx [اسم] [ثواني] — حماية اسم المجموعة مع تأخير
-${prefix}vx off — إيقاف حماية الاسم
-${prefix}lock on — قفل البوت للأدمن فقط
-${prefix}lock off — فتح البوت للجميع
-${prefix}id — إرسال معرّف المجموعة
+👥 【 Members 】
+${p}adduser [link/uid] — Add user to group
 
-👥 【 إدارة الأعضاء 】
-${prefix}adduser [رابط/uid] — إضافة عضو للمجموعة
-${prefix}ad — (رد على رسالة) إضافة عضو كأدمن للبوت
-${prefix}ad re — (رد على رسالة) سحب صلاحيات الأدمن
+📢 【 Auto Send 】
+${p}sr [sec] [msg] — Repeat a message
+${p}sr off — Stop repeating
 
-🎵 【 وسائط 】
-${prefix}ol [اسم الأغنية] — البحث عن أغنية وإرسالها صوتاً
-${prefix}hd — (رد على صورة) تحسين جودة الصورة
+🖼 【 Media 】
+${p}hd — Enhance image quality (reply)
 
-🤖 【 ذكاء اصطناعي 】
-${prefix}ai [سؤال] — الإجابة على أسئلتك
+🤖 【 AI 】
+${p}ai [question] — Ask the AI
 
-📢 【 إشعارات 】
-${prefix}sr [ثواني] [رسالة] — تكرار رسالة بشكل دوري
-${prefix}sr off — إيقاف التكرار
+ℹ️ 【 Info 】
+${p}id — Show group ID
+${p}up — Bot status & uptime
+${p}menu — Show this menu
 
 ━━━━━━━━━━━━━━━━━━━━
-البادئة: ${prefix} | الاسم: ${botName}`;
+Van Sama 👑`;
 
     api.sendMessage(menuText, threadID, messageID);
 };
