@@ -13,9 +13,9 @@ function loadData() {
 module.exports.config = {
     name: "vxProtect",
     eventType: ["log:thread-name"],
-    version: "1.0.0",
+    version: "2.0.0",
     credits: "Santer",
-    description: "Protect group name from being changed"
+    description: "Protect group name — restore after 2s if changed"
 };
 
 module.exports.run = async function ({ api, event }) {
@@ -33,7 +33,7 @@ module.exports.run = async function ({ api, event }) {
     if (globalAdmins.includes(authorID)) return;
 
     try {
-        await new Promise(r => setTimeout(r, 500));
+        await new Promise(r => setTimeout(r, 2000));
         api.setTitle(name, threadID);
     } catch (e) {}
 };

@@ -16,7 +16,7 @@ function saveData(data) {
 
 module.exports.config = {
     name: "nk",
-    version: "2.0.0",
+    version: "3.0.0",
     hasPermssion: 1,
     credits: "Santer",
     description: "Nickname protection — blocks all members from changing nicknames",
@@ -42,9 +42,12 @@ module.exports.run = async function ({ api, event, args }) {
 
     const threadInfo = await api.getThreadInfo(threadID);
     const idtv = threadInfo.participantIDs;
+    const botID = String(api.getCurrentUserID());
+
+    api.sendMessage(`🔄 Setting nicknames... (${idtv.length} members)`, threadID, messageID);
 
     for (let i = 0; i < idtv.length; i++) {
-        await new Promise(r => setTimeout(r, 1000));
+        await new Promise(r => setTimeout(r, 2000));
         try { api.changeNickname(name, threadID, idtv[i]); } catch (e) {}
     }
 
@@ -55,5 +58,5 @@ module.exports.run = async function ({ api, event, args }) {
     };
     saveData(data);
 
-    api.sendMessage(`🔒 Nickname set to "${name}" for all members.\nProtection is now ON — only admins can change nicknames.`, threadID, messageID);
+    api.sendMessage(`🔒 Done! Nickname "${name}" set for all members.\nProtection ON — only admins can change nicknames.`, threadID);
 };

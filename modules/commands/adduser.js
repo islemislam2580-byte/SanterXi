@@ -1,37 +1,50 @@
+const fs = require("fs");
+const path = require("path");
+
 module.exports.config = {
     name: "adduser",
-    version: "2.0.0",
+    version: "2.1.0",
     hasPermssion: 1,
     credits: "Santer",
     description: "Add a user to the group by link or UID",
-    commandCategory: "Quản Lí Box",
-    usages: "[args]",
+    commandCategory: "Admin",
+    usages: "[link or uid]",
     cooldowns: 5
 };
-module.exports.run = async function ({ api, event, args, Threads, Users }) {
-const { threadID, messageID } = event;
-const axios = require('axios')
-const link = args.join(" ")
-if(!args[0]) return api.sendMessage({body:`➩𝐚𝐝𝐝𝐮𝐬𝐞𝐫 + 𝐥𝐢𝐧𝐤 𝐟𝐛\n➩𝐚𝐝𝐝𝐮𝐬𝐞𝐫 + 𝐮𝐢𝐝\n➩𝐕𝐃: 𝐚𝐝𝐝𝐮𝐬𝐞𝐫 + 𝐮𝐢𝐝 𝐡𝐨𝐚̣̆𝐜 𝐥𝐢𝐧𝐤`
-},event.threadID, event.messageID)
-var { participantIDs, approvalMode, adminIDs } = await api.getThreadInfo(threadID);
-if(link.indexOf(".com/")!==-1) {
-    const res = await api.getUID(args[0] || event.messageReply.body);
-    var uidUser = res
-    api.addUserToGroup(uidUser, threadID, (err) => {
-    if (participantIDs.includes(uidUser)) return api.sendMessage('𝐓𝐡𝐚̀𝐧𝐡 𝐯𝐢𝐞̂𝐧 đ𝐚̃ 𝐜𝐨́ 𝐦𝐚̣̆𝐭 𝐭𝐫𝐨𝐧𝐠 𝐧𝐡𝐨́𝐦', threadID, messageID);
-    if (err) return api.sendMessage(`𝐊𝐡𝐨̂𝐧𝐠 𝐭𝐡𝐞̂̉ 𝐭𝐡𝐞̂𝐦 𝐭𝐡𝐚̀𝐧𝐡 𝐯𝐢𝐞̂𝐧 𝐯𝐚̀𝐨 𝐧𝐡𝐨́𝐦`, threadID, messageID);
-    else if (approvalMode && !adminIDs.some(item => item.id == api.getCurrentUserID())) return api.sendMessage(`Đ𝐚̃ 𝐭𝐡𝐞̂𝐦 𝐧𝐠𝐮̛𝐨̛̀𝐢 𝐝𝐮̀𝐧𝐠 𝐯𝐚̀𝐨 𝐝𝐚𝐧𝐡 𝐬𝐚́𝐜𝐡 𝐩𝐡𝐞̂ 𝐝𝐮𝐲𝐞̣̂𝐭`, threadID, messageID);
-    else return api.sendMessage(`𝐓𝐡𝐞̂𝐦 𝐭𝐡𝐚̀𝐧𝐡 𝐯𝐢𝐞̂𝐧 𝐯𝐚̀𝐨 𝐧𝐡𝐨́𝐦 𝐭𝐡𝐚̀𝐧𝐡 𝐜𝐨̂𝐧𝐠`, threadID, messageID);
-    });
+
+module.exports.run = async function ({ api, event, args }) {
+    const { threadID, messageID } = event;
+
+    const lockDataPath = path.join(__dirname, "data", "lockData.json");
+    try {
+        const lockData = JSON.parse(fs.readFileSync(lockDataPath, "utf-8"));
+        if (lockData[threadID] === true) return;
+    } catch (e) {}
+
+    const link = args.join(" ");
+    if (!args[0]) return api.sendMessage("❌ Usage: |adduser [link or uid]\nExample: |adduser 100012345678", threadID, messageID);
+
+    var { participantIDs, approvalMode, adminIDs } = await api.getThreadInfo(threadID);
+
+    if (link.indexOf(".com/") !== -1) {
+        try {
+            const uidUser = await api.getUID(args[0]);
+            if (participantIDs.includes(uidUser)) return api.sendMessage("❌ This user is already in the group.", threadID, messageID);
+            api.addUserToGroup(uidUser, threadID, (err) => {
+                if (err) return api.sendMessage("❌ Could not add this user.", threadID, messageID);
+                if (approvalMode && !adminIDs.some(item => item.id == api.getCurrentUserID())) return api.sendMessage("✅ Added to approval list.", threadID, messageID);
+                return api.sendMessage("✅ User added successfully.", threadID, messageID);
+            });
+        } catch (e) {
+            api.sendMessage("❌ Could not get the UID from this link.", threadID, messageID);
+        }
+    } else {
+        const uidUser = args[0];
+        if (participantIDs.includes(uidUser)) return api.sendMessage("❌ This user is already in the group.", threadID, messageID);
+        api.addUserToGroup(uidUser, threadID, (err) => {
+            if (err) return api.sendMessage("❌ Could not add this user.", threadID, messageID);
+            if (approvalMode && !adminIDs.some(item => item.id == api.getCurrentUserID())) return api.sendMessage("✅ Added to approval list.", threadID, messageID);
+            return api.sendMessage("✅ User added successfully.", threadID, messageID);
+        });
     }
-  else { 
-    var uidUser = args[0] 
-    api.addUserToGroup(uidUser, threadID, (err) => {
-    if (participantIDs.includes(uidUser)) return api.sendMessage(`𝐓𝐡𝐚̀𝐧𝐡 𝐯𝐢𝐞̂𝐧 đ𝐚̃ 𝐜𝐨́ 𝐦𝐚̣̆𝐭 𝐭𝐫𝐨𝐧𝐠 𝐧𝐡𝐨́𝐦`, threadID, messageID);
-    if (err) return api.sendMessage(`𝐊𝐡𝐨̂𝐧𝐠 𝐭𝐡𝐞̂̉ 𝐭𝐡𝐞̂𝐦 𝐭𝐡𝐚̀𝐧𝐡 𝐯𝐢𝐞̂𝐧 𝐯𝐚̀𝐨 𝐧𝐡𝐨́𝐦`, threadID, messageID);
-    else if (approvalMode && !adminIDs.some(item => item.id == api.getCurrentUserID())) return api.sendMessage(`Đ𝐚̃ 𝐭𝐡𝐞̂𝐦 𝐧𝐠𝐮̛𝐨̛̀𝐢 𝐝𝐮̀𝐧𝐠 𝐯𝐚̀𝐨 𝐝𝐚𝐧𝐡 𝐬𝐚́𝐜𝐡 𝐩𝐡𝐞̂ 𝐝𝐮𝐲𝐞̣̂𝐭`, threadID, messageID);
-    else return api.sendMessage(`𝐓𝐡𝐞̂𝐦 𝐭𝐡𝐚̀𝐧𝐡 𝐯𝐢𝐞̂𝐧 𝐯𝐚̀𝐨 𝐧𝐡𝐨́𝐦 𝐭𝐡𝐚̀𝐧𝐡 𝐜𝐨̂𝐧𝐠`, threadID, messageID);
-    });
-  }
-}
+};

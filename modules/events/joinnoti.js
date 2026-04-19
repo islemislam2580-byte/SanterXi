@@ -4,9 +4,9 @@ const path = require("path");
 module.exports.config = {
     name: "joinNoti",
     eventType: ["log:subscribe"],
-    version: "3.0.0",
+    version: "4.0.0",
     credits: "Santer",
-    description: "Notify when bot or members join the group"
+    description: "Send image when bot or members join the group"
 };
 
 module.exports.run = async function ({ api, event, Users }) {
@@ -18,31 +18,33 @@ module.exports.run = async function ({ api, event, Users }) {
         const imgPath = path.join(__dirname, "../commands/data/welcome.jpg");
         try {
             await new Promise(r => setTimeout(r, 1000));
-            api.changeNickname(
-                "𝑽𝑨𝑵/𝑺𝑨𝑴𝑨-❄",
-                threadID,
-                botID
-            );
+            api.changeNickname("𝑽𝑨𝑵/𝑺𝑨𝑴𝑨-❄", threadID, botID);
         } catch (e) {}
 
         try {
-            if (fs.existsSync(imgPath)) {
-                api.sendMessage({
-                    body: `Hello everyone! I'm ${global.config.BOTNAME || "Van"} 🤖\nPrefix: ${global.config.PREFIX || "|"}\nType ${global.config.PREFIX || "|"}menu to see all commands`,
-                    attachment: fs.createReadStream(imgPath)
-                }, threadID);
-            } else {
-                api.sendMessage(`Hello everyone! I'm ${global.config.BOTNAME || "Van"} 🤖\nPrefix: ${global.config.PREFIX || "|"}\nType ${global.config.PREFIX || "|"}menu to see all commands`, threadID);
-            }
+            const attachment = fs.existsSync(imgPath) ? [fs.createReadStream(imgPath)] : [];
+            api.sendMessage({
+                body: `Hello everyone! I'm ${global.config.BOTNAME || "Van"} 🤖\nPrefix: ${global.config.PREFIX || "|"}\nType ${global.config.PREFIX || "|"}menu to see all commands`,
+                attachment
+            }, threadID);
         } catch (e) {
-            api.sendMessage(`Hello! I'm ${global.config.BOTNAME || "Van"} 🤖\nType ${global.config.PREFIX || "|"}menu to see all commands`, threadID);
+            api.sendMessage(`Hello! I'm ${global.config.BOTNAME || "Van"} 🤖\nType ${global.config.PREFIX || "|"}menu for commands`, threadID);
         }
         return;
     }
 
+    const lockDataPath = path.join(__dirname, "../commands/data/lockData.json");
+    try {
+        const lockData = JSON.parse(fs.readFileSync(lockDataPath, "utf-8"));
+        if (lockData[threadID] === true) return;
+    } catch (e) {}
+
+    const memberImgPath = path.join(__dirname, "../commands/data/joinmember.jpg");
+
     for (const p of logMessageData.addedParticipants) {
         if (p.userFbId == botID) continue;
         const userName = p.fullName;
+
         if (!global.data.allUserID.includes(p.userFbId)) {
             try {
                 await Users.createData(p.userFbId, { name: userName, data: {} });
@@ -50,5 +52,16 @@ module.exports.run = async function ({ api, event, Users }) {
                 global.data.allUserID.push(p.userFbId);
             } catch (e) {}
         }
+
+        try {
+            const attachment = fs.existsSync(memberImgPath) ? [fs.createReadStream(memberImgPath)] : [];
+            api.sendMessage({
+                body: `👋 Welcome ${userName}!`,
+                attachment,
+                mentions: [{ tag: userName, id: p.userFbId }]
+            }, threadID);
+        } catch (e) {}
+
+        await new Promise(r => setTimeout(r, 500));
     }
 };

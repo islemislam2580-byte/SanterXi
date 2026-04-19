@@ -150,7 +150,7 @@ const dataAdbox = require('./../../modules/commands/cache/data.json');
    } else if(command.config.hasPermssion == 3) {
      quyenhan = "ADMINBOT"
    } 
-   if (command.config.hasPermssion > permssion) return api.sendMessage(`Quyền hạn của lệnh ${command.config.name} là: ${quyenhan}`, event.threadID, event.messageID);
+   if (command.config.hasPermssion > permssion) return;
       if (!client.cooldowns.has(command.config.name)) client.cooldowns.set(command.config.name, new Map());
        const timestamps = client.cooldowns.get(command.config.name);;
        const expirationTime = (command.config.cooldowns || 1) * 1000;

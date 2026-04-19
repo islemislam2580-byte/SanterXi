@@ -17,9 +17,9 @@ function saveData(data) {
 module.exports.config = {
     name: "nkProtect",
     eventType: ["log:user-nickname-changed"],
-    version: "1.0.0",
+    version: "2.0.0",
     credits: "Santer",
-    description: "Protect nicknames from being changed by non-admins"
+    description: "Protect nicknames — reset immediately if changed by non-admin"
 };
 
 module.exports.run = async function ({ api, event }) {
@@ -35,6 +35,7 @@ module.exports.run = async function ({ api, event }) {
     if (authorID === botID) return;
 
     const globalAdmins = (global.config.ADMINBOT || []).map(String);
+
     if (globalAdmins.includes(authorID)) {
         const newName = event.logMessageData.nickname || name;
         data[threadID].name = newName;
@@ -50,7 +51,7 @@ module.exports.run = async function ({ api, event }) {
     }
 
     try {
-        await new Promise(r => setTimeout(r, 500));
+        await new Promise(r => setTimeout(r, 2000));
         api.changeNickname(name, threadID, changedUID);
     } catch (e) {}
 };

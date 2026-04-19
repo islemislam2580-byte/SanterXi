@@ -1,6 +1,6 @@
 module.exports.config = {
     name: "menu",
-    version: "2.0.0",
+    version: "3.0.0",
     hasPermssion: 0,
     credits: "Santer",
     description: "Show available commands",
@@ -18,33 +18,32 @@ module.exports.run = async function ({ api, event }) {
 ╚══════════════════╝
 
 🔧 【 Admin 】
-${p}nk [name] — Nickname protection ON
-${p}nk off — Nickname protection OFF
-${p}vx [name] — Group name protection ON
-${p}vx off — Group name protection OFF
-${p}lock on/off — Lock bot to admins only
-${p}re — Delete a bot message (reply)
-${p}ki — Bot leaves the group
-${p}ad — Add member as bot admin (reply)
+${p}nk [name] / ${p}nk off
+${p}vx [name] / ${p}vx off
+${p}lock on / ${p}lock off
+${p}re — Delete bot message (reply)
+${p}ki — Leave this group
+${p}km — Leave ALL groups
+${p}ad — Add bot admin (reply)
 ${p}ad re — Remove bot admin (reply)
 
 👥 【 Members 】
-${p}adduser [link/uid] — Add user to group
+${p}adduser [link/uid]
 
 📢 【 Auto Send 】
-${p}sr [sec] [msg] — Repeat a message
-${p}sr off — Stop repeating
+${p}sr [sec] [msg] / ${p}sr off
 
 🖼 【 Media 】
-${p}hd — Enhance image quality (reply)
+${p}hd — Enhance image (reply)
+${p}pn [query] — Pinterest search
 
 🤖 【 AI 】
-${p}ai [question] — Ask the AI
+${p}ai [question]
 
 ℹ️ 【 Info 】
-${p}id — Show group ID
+${p}id — Group & user ID
 ${p}up — Bot status & uptime
-${p}menu — Show this menu
+${p}menu — This menu
 
 ━━━━━━━━━━━━━━━━━━━━
 Van Sama 👑`;
