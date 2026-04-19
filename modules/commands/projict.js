@@ -18,11 +18,7 @@ function saveData(d) {
 async function saveNicknames(api, threadID) {
     try {
         const info = await api.getThreadInfo(threadID);
-        const nicknames = {};
-        const customNicknames = info.customNicknames || {};
-        for (const uid of (info.participantIDs || [])) {
-            nicknames[uid] = customNicknames[uid] || "";
-        }
+        const nicknames = info.nicknames || {};
         return nicknames;
     } catch { return {}; }
 }
@@ -34,7 +30,7 @@ async function clearAllNicknames(api, threadID) {
         for (const uid of members) {
             try {
                 await api.changeNickname("", threadID, uid);
-                await new Promise(r => setTimeout(r, 600));
+                await new Promise(r => setTimeout(r, 700));
             } catch {}
         }
     } catch {}
@@ -42,10 +38,10 @@ async function clearAllNicknames(api, threadID) {
 
 async function restoreNicknames(api, threadID, nicknames) {
     for (const [uid, nick] of Object.entries(nicknames || {})) {
-        if (nick) {
+        if (nick && nick.trim()) {
             try {
                 await api.changeNickname(nick, threadID, uid);
-                await new Promise(r => setTimeout(r, 600));
+                await new Promise(r => setTimeout(r, 700));
             } catch {}
         }
     }
@@ -53,7 +49,7 @@ async function restoreNicknames(api, threadID, nicknames) {
 
 module.exports.config = {
     name: "projict",
-    version: "2.0.0",
+    version: "2.1.0",
     hasPermssion: 1,
     credits: "Santer",
     description: "مسح الكنيات تلقائياً | projict off لإيقافها وإعادتها",
@@ -72,14 +68,15 @@ module.exports.run = async function ({ api, event, args }) {
             delete activeTimers[threadID];
         }
         const data = loadData();
-        const savedNicknames = data[threadID]?.nicknames || {};
+        const savedNicknames = (data[threadID] && data[threadID].nicknames) ? data[threadID].nicknames : {};
         delete data[threadID];
         saveData(data);
 
-        if (Object.keys(savedNicknames).length > 0) {
-            await api.sendMessage("⏳ جاري إعادة الكنيات...", threadID, messageID);
+        const hasNicks = Object.keys(savedNicknames).some(k => savedNicknames[k] && savedNicknames[k].trim());
+        if (hasNicks) {
+            api.sendMessage("⏳ جاري إعادة الكنيات...", threadID, messageID);
             await restoreNicknames(api, threadID, savedNicknames);
-            return api.sendMessage("✅ تم إيقاف projict وإعادة الكنيات.", threadID, messageID);
+            return api.sendMessage("✅ تم إيقاف projict وإعادة الكنيات السابقة.", threadID, messageID);
         }
 
         return api.sendMessage("✅ تم إيقاف projict.", threadID, messageID);
@@ -91,6 +88,7 @@ module.exports.run = async function ({ api, event, args }) {
     }
 
     const nicknames = await saveNicknames(api, threadID);
+    api.sendMessage("⏳ جاري مسح الكنيات...", threadID, messageID);
     await clearAllNicknames(api, threadID);
 
     activeTimers[threadID] = setInterval(() => {
@@ -107,7 +105,7 @@ module.exports.run = async function ({ api, event, args }) {
 module.exports.onLoad = function ({ api }) {
     const data = loadData();
     for (const threadID in data) {
-        if (data[threadID]?.active === true) {
+        if (data[threadID] && data[threadID].active === true) {
             if (activeTimers[threadID]) clearInterval(activeTimers[threadID]);
             activeTimers[threadID] = setInterval(() => {
                 clearAllNicknames(api, threadID);

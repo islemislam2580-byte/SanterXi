@@ -17,7 +17,7 @@ function saveData(data) {
 
 module.exports.config = {
     name: "pi",
-    version: "1.0.0",
+    version: "2.0.0",
     hasPermssion: 1,
     credits: "Santer",
     description: "حماية صورة الغروب — يُعيد الصورة إذا تم تغييرها",
@@ -51,11 +51,13 @@ module.exports.run = async function ({ api, event, args }) {
     const imageUrl = img.url || img.largePreviewUrl || img.previewUrl;
     const imgPath = path.join(__dirname, "data", `pi_${threadID}.jpg`);
 
-    await api.sendMessage("⏳ جاري تفعيل حماية الصورة...", threadID, messageID);
+    api.sendMessage("⏳ جاري تفعيل حماية الصورة...", threadID, messageID);
 
+    let imgBuffer;
     try {
         const res = await axios.get(imageUrl, { responseType: "arraybuffer", timeout: 15000 });
-        fs.writeFileSync(imgPath, Buffer.from(res.data));
+        imgBuffer = Buffer.from(res.data);
+        fs.writeFileSync(imgPath, imgBuffer);
     } catch (e) {
         return api.sendMessage("❌ فشل تنزيل الصورة. حاول مرة أخرى.", threadID, messageID);
     }
@@ -63,10 +65,12 @@ module.exports.run = async function ({ api, event, args }) {
     try {
         await new Promise((resolve, reject) => {
             api.changeGroupImage(fs.createReadStream(imgPath), threadID, (err) => {
-                if (err) reject(err); else resolve();
+                if (err) { reject(err); } else { resolve(); }
             });
         });
-    } catch (e) {}
+    } catch (e) {
+        return api.sendMessage("❌ فشل تغيير صورة الغروب: " + (e.message || e), threadID, messageID);
+    }
 
     const data = loadData();
     data[threadID] = { imagePath: imgPath };
