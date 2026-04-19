@@ -2,45 +2,56 @@ const axios = require("axios");
 
 module.exports.config = {
     name: "ai",
-    version: "1.1.0",
+    version: "2.0.0",
     hasPermssion: 0,
-    credits: "Santer",
-    description: "AI that answers your questions",
+    credits: "Van",
+    description: "AI that answers in Arabic",
     commandCategory: "AI",
     usages: "[question]",
-    cooldowns: 8
+    cooldowns: 5
 };
 
 module.exports.run = async function ({ api, event, args }) {
     const { threadID, messageID } = event;
-    const question = args.join(" ");
+    const question = args.join(" ").trim();
 
-    if (!question) return api.sendMessage("❌ Write your question after the command.\nExample: |ai What is AI?", threadID, messageID);
-
-    let waitMsgID = null;
-    try {
-        const waitInfo = await new Promise((res, rej) => {
-            api.sendMessage("⏳ Thinking...", threadID, (err, info) => err ? rej(err) : res(info));
-        });
-        waitMsgID = waitInfo.messageID;
-    } catch (e) {}
+    if (!question) return api.sendMessage("❌ اكتب سؤالك بعد الأمر.\nمثال: |ai ما هو الذكاء الاصطناعي؟", threadID, messageID);
 
     let answer = null;
 
     try {
-        const r = await axios.get(`https://api.popcat.xyz/chatbot?msg=${encodeURIComponent(question)}&owner=Van&botname=Van`, { timeout: 10000 });
-        answer = r.data?.response || null;
-    } catch (e) {}
+        const systemPrompt = "أنت مساعد ذكاء اصطناعي اسمك Van. تجيب دائماً باللغة العربية فقط بشكل واضح ومختصر ومفيد.";
+        const prompt = encodeURIComponent(question);
+        const system = encodeURIComponent(systemPrompt);
+        const r = await axios.get(
+            `https://text.pollinations.ai/${prompt}?model=openai&system=${system}&private=true`,
+            { timeout: 20000, responseType: "text" }
+        );
+        const text = typeof r.data === "string" ? r.data.trim() : JSON.stringify(r.data);
+        if (text && text.length > 2) answer = text;
+    } catch {}
 
     if (!answer) {
         try {
-            const r2 = await axios.get(`https://api.simsimi.vn/v1/simsimiplus?text=${encodeURIComponent(question)}&lc=en`, { timeout: 10000 });
+            const r2 = await axios.get(
+                `https://api.simsimi.vn/v1/simsimiplus?text=${encodeURIComponent(question)}&lc=ar`,
+                { timeout: 10000 }
+            );
             answer = r2.data?.success || null;
-        } catch (e) {}
+        } catch {}
     }
 
-    if (!answer) answer = "Sorry, I couldn't answer that right now. Please try again later.";
+    if (!answer) {
+        try {
+            const r3 = await axios.get(
+                `https://api.popcat.xyz/chatbot?msg=${encodeURIComponent(question)}&owner=Van&botname=Van`,
+                { timeout: 10000 }
+            );
+            answer = r3.data?.response || null;
+        } catch {}
+    }
 
-    try { if (waitMsgID) api.unsendMessage(waitMsgID); } catch (e) {}
+    if (!answer) answer = "عذراً، لم أتمكن من الإجابة الآن. حاول مرة أخرى لاحقاً.";
+
     api.sendMessage(`🤖 Van AI:\n\n${answer}`, threadID, messageID);
 };
