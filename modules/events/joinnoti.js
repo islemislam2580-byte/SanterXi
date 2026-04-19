@@ -3,115 +3,103 @@ const path = require("path");
 const axios = require("axios");
 const { createCanvas, loadImage } = require("canvas");
 
-const ROOSTER_URL = "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/A_small_cup_of_coffee.JPG/1200px-A_small_cup_of_coffee.JPG";
-const ROOSTER_PATH = path.join(__dirname, "../commands/data/dik.jpg");
-
-async function downloadImage(url, dest) {
-    const res = await axios.get(url, { responseType: "arraybuffer", timeout: 10000 });
-    fs.writeFileSync(dest, Buffer.from(res.data));
-}
-
 async function getAvatar(uid) {
-    const url = `https://graph.facebook.com/${uid}/picture?width=512&height=512&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
     try {
+        const url = `https://graph.facebook.com/${uid}/picture?width=512&height=512&access_token=6628568379%7Cc1e620fa708a1d5696fb991c1bde5662`;
         const res = await axios.get(url, { responseType: "arraybuffer", timeout: 8000 });
         return Buffer.from(res.data);
-    } catch {
-        return null;
-    }
+    } catch { return null; }
 }
 
-async function buildWelcomeCard({ memberName, memberUID, adderUID, adderName, groupName, memberCount, groupAvatarURL }) {
-    const W = 900, H = 400;
+async function buildWelcomeCard({ memberName, memberUID, adderName, groupName, memberCount, groupAvatarURL }) {
+    const W = 900, H = 420;
     const canvas = createCanvas(W, H);
     const ctx = canvas.getContext("2d");
 
-    ctx.fillStyle = "#0d1117";
-    ctx.fillRect(0, 0, W, H);
-
     const grad = ctx.createLinearGradient(0, 0, W, H);
-    grad.addColorStop(0, "#1a1f35");
-    grad.addColorStop(1, "#0d1117");
+    grad.addColorStop(0, "#0f0c29");
+    grad.addColorStop(0.5, "#302b63");
+    grad.addColorStop(1, "#24243e");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    ctx.strokeStyle = "#58a6ff";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(4, 4, W - 8, H - 8);
+    ctx.strokeStyle = "#a78bfa";
+    ctx.lineWidth = 4;
+    ctx.strokeRect(6, 6, W - 12, H - 12);
 
-    const drawCircularAvatar = async (imgBuffer, x, y, r) => {
-        if (!imgBuffer) return;
+    ctx.strokeStyle = "rgba(167,139,250,0.3)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(12, 12, W - 24, H - 24);
+
+    const drawCircle = async (buffer, x, y, r, borderColor = "#a78bfa") => {
+        if (!buffer) return;
         try {
-            const img = await loadImage(imgBuffer);
+            const img = await loadImage(buffer);
             ctx.save();
             ctx.beginPath();
             ctx.arc(x, y, r, 0, Math.PI * 2);
-            ctx.closePath();
             ctx.clip();
             ctx.drawImage(img, x - r, y - r, r * 2, r * 2);
             ctx.restore();
             ctx.beginPath();
             ctx.arc(x, y, r, 0, Math.PI * 2);
-            ctx.strokeStyle = "#58a6ff";
+            ctx.strokeStyle = borderColor;
             ctx.lineWidth = 4;
             ctx.stroke();
         } catch {}
     };
 
-    const memberAvatar = await getAvatar(memberUID);
-    const adderAvatar = adderUID ? await getAvatar(adderUID) : null;
+    const memberBuf = await getAvatar(memberUID);
 
-    let groupImg = null;
+    let groupBuf = null;
     if (groupAvatarURL) {
         try {
-            const res = await axios.get(groupAvatarURL, { responseType: "arraybuffer", timeout: 8000 });
-            groupImg = Buffer.from(res.data);
+            const r = await axios.get(groupAvatarURL, { responseType: "arraybuffer", timeout: 8000 });
+            groupBuf = Buffer.from(r.data);
         } catch {}
     }
 
-    if (groupImg) {
+    if (groupBuf) {
         try {
-            const bg = await loadImage(groupImg);
+            const bg = await loadImage(groupBuf);
             ctx.save();
-            ctx.globalAlpha = 0.08;
+            ctx.globalAlpha = 0.07;
             ctx.drawImage(bg, 0, 0, W, H);
             ctx.globalAlpha = 1;
             ctx.restore();
         } catch {}
     }
 
-    await drawCircularAvatar(memberAvatar, 160, 190, 100);
+    await drawCircle(memberBuf, 170, 200, 110, "#c4b5fd");
+    if (groupBuf) await drawCircle(groupBuf, W / 2, 150, 65, "#818cf8");
 
-    if (groupImg) await drawCircularAvatar(groupImg, W / 2, 150, 70);
-    if (adderAvatar) await drawCircularAvatar(adderAvatar, W - 180, 190, 70);
-
-    ctx.fillStyle = "#58a6ff";
-    ctx.font = "bold 38px sans-serif";
+    ctx.font = "bold 42px sans-serif";
+    ctx.fillStyle = "#c4b5fd";
     ctx.textAlign = "center";
-    ctx.fillText("𝑾𝑬𝑳𝑪𝑶𝑴𝑬", W / 2, 50);
+    ctx.fillText("✦ WELCOME ✦", W / 2, 55);
 
+    ctx.font = "bold 30px sans-serif";
     ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 28px sans-serif";
-    const displayName = memberName.length > 20 ? memberName.slice(0, 20) + "..." : memberName;
-    ctx.fillText(displayName, 160, 320);
+    const dName = memberName.length > 22 ? memberName.slice(0, 22) + "…" : memberName;
+    ctx.fillText(dName, 170, 345);
 
-    ctx.fillStyle = "#8b949e";
-    ctx.font = "20px sans-serif";
-    ctx.fillText("تمت إضافته بواسطة", W / 2, 240);
+    ctx.font = "18px sans-serif";
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText("Added by", W / 2, 245);
 
-    const adderDisplay = adderName ? (adderName.length > 18 ? adderName.slice(0, 18) + "..." : adderName) : "مجهول";
-    ctx.fillStyle = "#e3b341";
+    const adderDisplay = (adderName && adderName !== "Unknown") ? (adderName.length > 20 ? adderName.slice(0, 20) + "…" : adderName) : "Admin";
     ctx.font = "bold 22px sans-serif";
-    ctx.fillText(adderDisplay, W - 180, 300);
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillText(adderDisplay, W / 2, 275);
 
-    ctx.fillStyle = "#58a6ff";
-    ctx.font = "bold 24px sans-serif";
-    const gName = groupName.length > 28 ? groupName.slice(0, 28) + "..." : groupName;
-    ctx.fillText(gName, W / 2, 340);
-
-    ctx.fillStyle = "#3fb950";
+    const gDisplay = groupName.length > 30 ? groupName.slice(0, 30) + "…" : groupName;
     ctx.font = "bold 22px sans-serif";
-    ctx.fillText(`👥 الأعضاء: ${memberCount}`, W / 2, 380);
+    ctx.fillStyle = "#818cf8";
+    ctx.fillText(gDisplay, W / 2, 360);
+
+    ctx.font = "bold 20px sans-serif";
+    ctx.fillStyle = "#4ade80";
+    ctx.fillText(`Members: ${memberCount}`, W / 2, 395);
 
     return canvas.toBuffer("image/jpeg", { quality: 0.95 });
 }
@@ -119,9 +107,9 @@ async function buildWelcomeCard({ memberName, memberUID, adderUID, adderName, gr
 module.exports.config = {
     name: "joinNoti",
     eventType: ["log:subscribe"],
-    version: "5.0.0",
+    version: "6.0.0",
     credits: "Van",
-    description: "Send welcome image + rooster when member joins"
+    description: "Send welcome image when member joins"
 };
 
 module.exports.run = async function ({ api, event, Users }) {
@@ -131,19 +119,13 @@ module.exports.run = async function ({ api, event, Users }) {
 
     if (botAdded) {
         try { api.changeNickname("𝑽𝑨𝑵/𝑺𝑨𝑴𝑨-❄", threadID, botID); } catch {}
-        const stopTyping = api.sendTypingIndicator(threadID, () => {});
-        await new Promise(r => setTimeout(r, 2000));
-        try { if (stopTyping) stopTyping(); } catch {}
+        await new Promise(r => setTimeout(r, 800));
         const imgPath = path.join(__dirname, "../commands/data/welcome.jpg");
         try {
-            const attachment = fs.existsSync(imgPath) ? [fs.createReadStream(imgPath)] : [];
-            api.sendMessage({
-                body: `مرحباً بالجميع! أنا ${global.config.BOTNAME || "Van"} 🤖\nالبادئة: ${global.config.PREFIX || "|"}\nاكتب ${global.config.PREFIX || "|"}menu لرؤية الأوامر`,
-                attachment
-            }, threadID);
-        } catch {
-            api.sendMessage(`مرحباً! أنا ${global.config.BOTNAME || "Van"} 🤖`, threadID);
-        }
+            if (fs.existsSync(imgPath)) {
+                api.sendMessage({ attachment: [fs.createReadStream(imgPath)] }, threadID);
+            }
+        } catch {}
         return;
     }
 
@@ -156,13 +138,13 @@ module.exports.run = async function ({ api, event, Users }) {
     let threadInfo = null;
     try { threadInfo = await api.getThreadInfo(threadID); } catch {}
 
-    const groupName = threadInfo ? (threadInfo.threadName || "المجموعة") : "المجموعة";
-    const memberCount = threadInfo ? (threadInfo.participantIDs ? threadInfo.participantIDs.length : "؟") : "؟";
+    const groupName = threadInfo ? (threadInfo.threadName || "Group") : "Group";
+    const memberCount = threadInfo ? (threadInfo.participantIDs ? threadInfo.participantIDs.length : "?") : "?";
     const groupAvatarURL = threadInfo && threadInfo.imageSrc ? threadInfo.imageSrc : null;
 
-    const adderUID = logMessageData.author ? String(logMessageData.author).replace("fbid:", "") : null;
+    const adderUID = event.author ? String(event.author).replace("fbid:", "") : null;
     let adderName = null;
-    if (adderUID) {
+    if (adderUID && adderUID !== String(botID)) {
         try {
             const info = await api.getUserInfo(adderUID);
             if (info && info[adderUID]) adderName = info[adderUID].name;
@@ -179,7 +161,7 @@ module.exports.run = async function ({ api, event, Users }) {
 
     for (const p of logMessageData.addedParticipants) {
         if (p.userFbId == botID) continue;
-        const userName = p.fullName;
+        const userName = p.fullName || "Member";
         const memberUID = String(p.userFbId);
 
         if (!global.data.allUserID.includes(memberUID)) {
@@ -196,37 +178,35 @@ module.exports.run = async function ({ api, event, Users }) {
             }
         } catch {}
 
-        await new Promise(r => setTimeout(r, 800));
+        await new Promise(r => setTimeout(r, 700));
 
-        const stopTyping = api.sendTypingIndicator(threadID, () => {});
+        try { api.sendTypingIndicator(threadID); } catch {}
         await new Promise(r => setTimeout(r, 2500));
-        try { if (stopTyping) stopTyping(); } catch {}
 
         try {
             const cardBuffer = await buildWelcomeCard({
                 memberName: userName,
                 memberUID,
-                adderUID,
                 adderName,
                 groupName,
                 memberCount,
                 groupAvatarURL
             });
 
-            const tmpPath = path.join(__dirname, "../commands/data/welcome_tmp_" + memberUID + ".jpg");
+            const tmpPath = path.join(__dirname, "../commands/data/wc_" + memberUID + ".jpg");
             fs.writeFileSync(tmpPath, cardBuffer);
 
             await api.sendMessage({
-                body: `👋 أهلاً ${userName}!\n📌 المجموعة: ${groupName}\n👥 عدد الأعضاء: ${memberCount}`,
+                body: `👋 Welcome ${userName}!\n📌 Group: ${groupName}\n👥 Members: ${memberCount}`,
                 attachment: [fs.createReadStream(tmpPath)],
                 mentions: [{ tag: userName, id: memberUID }]
             }, threadID);
 
-            setTimeout(() => { try { fs.unlinkSync(tmpPath); } catch {} }, 10000);
+            setTimeout(() => { try { fs.unlinkSync(tmpPath); } catch {} }, 12000);
         } catch {
             try {
                 api.sendMessage({
-                    body: `👋 أهلاً ${userName}!\n📌 المجموعة: ${groupName}\n👥 عدد الأعضاء: ${memberCount}`,
+                    body: `👋 Welcome ${userName}!\n📌 Group: ${groupName}\n👥 Members: ${memberCount}`,
                     mentions: [{ tag: userName, id: memberUID }]
                 }, threadID);
             } catch {}

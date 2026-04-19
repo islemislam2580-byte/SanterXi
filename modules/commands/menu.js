@@ -1,9 +1,9 @@
 module.exports.config = {
     name: "menu",
-    version: "5.0.0",
+    version: "6.0.0",
     hasPermssion: 0,
     credits: "Van",
-    description: "Show available commands",
+    description: "Show commands",
     commandCategory: "Info",
     usages: "",
     cooldowns: 5
@@ -13,48 +13,23 @@ module.exports.run = async function ({ api, event }) {
     const { threadID, messageID } = event;
     const p = global.config.PREFIX || "|";
 
-    const stopTyping = api.sendTypingIndicator(threadID, () => {});
-    await new Promise(r => setTimeout(r, 1500));
-    try { if (stopTyping) stopTyping(); } catch {}
+    const cmds = global.client.commands;
+    const categories = {};
 
-    const menuText = `╔══════════════════════╗
-║   🤖  Van Sama 👑   ║
-╚══════════════════════╝
+    for (const [, cmd] of cmds) {
+        const cat = cmd.config.commandCategory || "Other";
+        if (!categories[cat]) categories[cat] = [];
+        categories[cat].push(p + cmd.config.name);
+    }
 
-🔧 【 إدارة المجموعة 】
-${p}nk [اسم] / ${p}nk off — قفل النكنيم
-${p}vx [اسم] / ${p}vx off — قفل اسم المجموعة
-${p}lock on/off — قفل البوت
-${p}kick — طرد عضو (رد)
-${p}admin — ترقية لأدمن (رد)
-${p}re — إزالة أدمن (رد)
-${p}ki — خروج من هذه المجموعة
-${p}km — خروج من كل المجموعات
-${p}ad — إضافة أدمن بوت (رد)
-${p}adduser [رابط/UID] — إضافة عضو
+    let text = `╔══════════════════════╗\n║   🤖  Van Sama 👑   ║\n╚══════════════════════╝\n\n`;
 
-👤 【 أعضاء 】
-${p}rn off — إيقاف الريجوين
-${p}rn on — تفعيل الريجوين
+    for (const cat of Object.keys(categories).sort()) {
+        text += `【 ${cat} 】\n`;
+        text += categories[cat].join("  |  ") + "\n\n";
+    }
 
-📸 【 صور وميديا 】
-${p}pr — صورة البروفايل بجودة عالية (رد)
-${p}hd — تحسين جودة الصورة (رد)
+    text += `━━━━━━━━━━━━━━━━━━━━━━\nPrefix: ${p}`;
 
-🔁 【 تكرار تلقائي 】
-${p}sr [ثواني] [رسالة] / ${p}sr off — تكرار رسالة
-${p}sd [ثواني] — تكرار صورة/رسالة (رد) / ${p}sd off
-
-🤖 【 الذكاء الاصطناعي 】
-${p}ai [سؤال] — اسأل البوت
-
-ℹ️ 【 معلومات 】
-${p}id — معرفات المجموعة والمستخدم
-${p}up — مدة تشغيل البوت
-${p}menu — هذه القائمة
-
-━━━━━━━━━━━━━━━━━━━━━━━━
-𝑽𝒂𝒏 𝑺𝒂𝒎𝒂 👑`;
-
-    api.sendMessage(menuText, threadID, messageID);
+    api.sendMessage(text, threadID, messageID);
 };
