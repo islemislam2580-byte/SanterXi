@@ -14,7 +14,7 @@
     },
     "author": "D-Jukie",
     "dependencies": {
-        "@distube/ytdl-core": "^4.13.2",
+        "@distube/ytdl-core": "^4.16.12",
         "@ffmpeg-installer/ffmpeg": "^1.1.0",
         "@miraipr0ject/assets": "^1.0.9",
         "adm-zip": "^0.5.10",

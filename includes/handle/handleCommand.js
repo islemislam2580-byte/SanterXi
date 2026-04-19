@@ -180,9 +180,19 @@ const dataAdbox = require('./../../modules/commands/cache/data.json');
      Obj.getText = getText2
      usages = JSON.parse(fs.readFileSync(usgPath));
      fs.writeFileSync(usgPath, JSON.stringify(usages, null, 4));
-     try { api.sendTypingIndicator(threadID); } catch (e) {}
+     let _typingStop = null;
+     let _typingInterval = null;
+     try {
+       _typingStop = api.sendTypingIndicator(threadID);
+       _typingInterval = setInterval(() => {
+         try { api.sendTypingIndicator(threadID); } catch {}
+       }, 4500);
+     } catch {}
      await new Promise(r => setTimeout(r, 2000));
-     command.run(Obj);
+     try { await command.run(Obj); } finally {
+       try { if (_typingInterval) clearInterval(_typingInterval); } catch {}
+       try { if (typeof _typingStop === "function") _typingStop(); } catch {}
+     }
      timestamps.set(senderID, dateNow);
      if (DeveloperMode == !![])
        logger(global.getText("handleCommand", "executeCommand", time, commandName, senderID, threadID, args.join(" "), (Date.now()) - dateNow), "MODE");

@@ -356,10 +356,16 @@ function onBot({ models: botModel }) {
         function listenerCallback(error, message) {
             if (error) {
                 try { logger(global.getText('mirai', 'handleListenError', JSON.stringify(error)), 'error'); } catch {}
+                const errMsg = error && error.message ? error.message : String(error);
+                if (errMsg.includes('Connection refused') || errMsg.includes('Server unavailable') || errMsg.includes('closed')) {
+                    try { logger('MQTT disconnected — restarting in 5s', '[ ANTI-FLY ]'); } catch {}
+                    setTimeout(() => process.exit(1), 5000);
+                }
                 return;
             }
             try {
                 if (!message) return;
+                global._lastActivity = Date.now();
                 if (['presence', 'typ', 'read_receipt'].some(data => data == message.type)) return;
                 if (global.config.DeveloperMode == !![]) console.log(message);
                 return listener(message);
@@ -368,6 +374,31 @@ function onBot({ models: botModel }) {
             }
         };
         global.handleListen = loginApiData.listenMqtt(listenerCallback);
+
+        global._lastActivity = Date.now();
+
+        global._watchdog = setInterval(() => {
+            const now = Date.now();
+            const elapsed = now - (global._lastActivity || now);
+            if (elapsed > 1000 * 60 * 12) {
+                try { logger("Watchdog: no activity for 12min — restarting", "[ ANTI-FLY ]"); } catch {}
+                process.exit(1);
+            }
+        }, 1000 * 60 * 2);
+
+        global._keepAlive = setInterval(async () => {
+            try {
+                await loginApiData.getUserInfo(loginApiData.getCurrentUserID());
+                global._lastActivity = Date.now();
+            } catch (e) {
+                const msg = e && e.message ? e.message : String(e);
+                if (msg.includes("login") || msg.includes("cookie") || msg.includes("appstate") || msg.includes("logout")) {
+                    try { logger("Session expired — restarting", "[ ANTI-FLY ]"); } catch {}
+                    process.exit(1);
+                }
+            }
+        }, 1000 * 60 * 3);
+
         try {
             await checkBan(loginApiData);
         } catch (error) {

@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
+const axios = require("axios");
 const ytSearch = require("youtube-search-api");
-const ytdl = require("@distube/ytdl-core");
 const ffmpeg = require("fluent-ffmpeg");
 const ffmpegPath = require("@ffmpeg-installer/ffmpeg").path;
 
@@ -10,157 +10,210 @@ ffmpeg.setFfmpegPath(ffmpegPath);
 const MAX_DURATION_SEC = 600;
 const TMP_DIR = path.join(__dirname, "data");
 
-function cleanFile(filePath) {
-    try { if (fs.existsSync(filePath)) fs.unlinkSync(filePath); } catch {}
+function cleanFile(fp) {
+    try { if (fs.existsSync(fp)) fs.unlinkSync(fp); } catch {}
 }
 
-function secondsToTime(s) {
-    const m = Math.floor(s / 60);
-    const sec = s % 60;
+function parseDuration(simpleText) {
+    if (!simpleText) return 0;
+    const parts = simpleText.split(":").map(Number);
+    if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    if (parts.length === 2) return parts[0] * 60 + parts[1];
+    return 0;
+}
+
+function formatDuration(s) {
+    const m = Math.floor(s / 60), sec = s % 60;
     return `${m}:${sec.toString().padStart(2, "0")}`;
 }
 
-module.exports.config = {
-    name: "mu",
-    version: "1.0.0",
-    hasPermssion: 0,
-    credits: "Van",
-    description: "Search YouTube and send audio as MP3",
-    commandCategory: "Media",
-    usages: "[song name]",
-    cooldowns: 15
-};
+async function downloadViaCobalt(videoURL, outPath) {
+    const endpoints = [
+        "https://co.wuk.sh/api/json",
+        "https://api.cobalt.tools/api/json"
+    ];
 
-module.exports.run = async function ({ api, event, args }) {
-    const { threadID, messageID } = event;
-    const query = args.join(" ").trim();
+    for (const endpoint of endpoints) {
+        try {
+            const res = await axios.post(endpoint, {
+                url: videoURL,
+                isAudioOnly: true,
+                aFormat: "mp3",
+                filenamePattern: "basic"
+            }, {
+                headers: {
+                    "Accept": "application/json",
+                    "Content-Type": "application/json"
+                },
+                timeout: 20000
+            });
 
-    if (!query) {
-        return api.sendMessage(
-            "❌ اكتب اسم الأغنية بعد الأمر.\nمثال: |mu faded alan walker",
-            threadID, messageID
-        );
+            const dlURL = res.data?.url || res.data?.audio;
+            if (!dlURL) continue;
+
+            const fileRes = await axios.get(dlURL, {
+                responseType: "arraybuffer",
+                timeout: 120000,
+                maxContentLength: 50 * 1024 * 1024
+            });
+
+            fs.writeFileSync(outPath, Buffer.from(fileRes.data));
+            return true;
+        } catch {}
     }
+    return false;
+}
 
-    let waitMsgID = null;
+async function downloadViaYtdl(videoID, outPath) {
     try {
-        const info = await new Promise((res, rej) =>
-            api.sendMessage(`🔍 جاري البحث عن: ${query}...`, threadID, (e, i) => e ? rej(e) : res(i), messageID)
-        );
-        waitMsgID = info.messageID;
-    } catch {}
-
-    let videoID = null;
-    let videoTitle = "";
-    let videoDuration = 0;
-    let videoChannel = "";
-
-    try {
-        const results = await ytSearch.GetListByKeyword(query, false, 5);
-        const items = results?.items || [];
-
-        const video = items.find(v => {
-            if (!v.id || v.type === "playlist") return false;
-            if (!v.length || !v.length.simpleText) return true;
-            const parts = v.length.simpleText.split(":").map(Number);
-            const secs = parts.length === 3
-                ? parts[0] * 3600 + parts[1] * 60 + parts[2]
-                : parts[0] * 60 + (parts[1] || 0);
-            return secs <= MAX_DURATION_SEC;
-        });
-
-        if (!video) {
-            try { if (waitMsgID) api.unsendMessage(waitMsgID); } catch {}
-            return api.sendMessage(
-                "❌ لم يتم العثور على نتيجة مناسبة أو الأغنية طويلة جداً (الحد الأقصى 10 دقائق).",
-                threadID, messageID
-            );
-        }
-
-        videoID = video.id;
-        videoTitle = video.title || query;
-        videoChannel = video.channelTitle || "";
-
-        if (video.length?.simpleText) {
-            const parts = video.length.simpleText.split(":").map(Number);
-            videoDuration = parts.length === 3
-                ? parts[0] * 3600 + parts[1] * 60 + parts[2]
-                : parts[0] * 60 + (parts[1] || 0);
-        }
-    } catch (e) {
-        try { if (waitMsgID) api.unsendMessage(waitMsgID); } catch {}
-        return api.sendMessage("❌ فشل البحث في يوتيوب. حاول مرة أخرى.", threadID, messageID);
-    }
-
-    const videoURL = `https://www.youtube.com/watch?v=${videoID}`;
-    const tmpId = `mu_${Date.now()}_${threadID}`;
-    const rawPath = path.join(TMP_DIR, `${tmpId}_raw.webm`);
-    const mp3Path = path.join(TMP_DIR, `${tmpId}.mp3`);
-
-    try {
-        if (!ytdl.validateURL(videoURL)) throw new Error("Invalid URL");
-
-        const info = await ytdl.getInfo(videoURL);
-        const durationSec = parseInt(info.videoDetails.lengthSeconds, 10);
-
-        if (durationSec > MAX_DURATION_SEC) {
-            try { if (waitMsgID) api.unsendMessage(waitMsgID); } catch {}
-            return api.sendMessage(
-                `❌ الأغنية طويلة جداً (${secondsToTime(durationSec)}). الحد الأقصى المسموح: ${secondsToTime(MAX_DURATION_SEC)}.`,
-                threadID, messageID
-            );
-        }
+        const ytdl = require("@distube/ytdl-core");
+        const videoURL = `https://www.youtube.com/watch?v=${videoID}`;
+        const webmPath = outPath.replace(".mp3", ".webm");
 
         await new Promise((resolve, reject) => {
             const stream = ytdl(videoURL, {
                 quality: "highestaudio",
                 filter: "audioonly"
             });
-            const writeStream = fs.createWriteStream(rawPath);
-            stream.pipe(writeStream);
+            const ws = fs.createWriteStream(webmPath);
+            stream.pipe(ws);
             stream.on("error", reject);
-            writeStream.on("finish", resolve);
-            writeStream.on("error", reject);
+            ws.on("finish", resolve);
+            ws.on("error", reject);
+            setTimeout(() => reject(new Error("Timeout")), 90000);
         });
 
         await new Promise((resolve, reject) => {
-            ffmpeg(rawPath)
+            ffmpeg(webmPath)
                 .toFormat("mp3")
                 .audioBitrate(128)
                 .on("end", resolve)
                 .on("error", reject)
-                .save(mp3Path);
+                .save(outPath);
         });
 
-        cleanFile(rawPath);
+        cleanFile(webmPath);
+        return fs.existsSync(outPath);
+    } catch {
+        return false;
+    }
+}
 
+async function downloadViaSSYoutube(videoID, outPath) {
+    try {
+        const apiURL = `https://ssyoutube.com/api/convert?url=https://www.youtube.com/watch?v=${videoID}`;
+        const res = await axios.get(apiURL, { timeout: 20000 });
+        const links = res.data?.links || [];
+        const mp3 = links.find(l => l.mimeType === "audio/mp3" || l.ext === "mp3");
+        if (!mp3?.url) return false;
+
+        const fileRes = await axios.get(mp3.url, {
+            responseType: "arraybuffer",
+            timeout: 90000,
+            maxContentLength: 50 * 1024 * 1024
+        });
+        fs.writeFileSync(outPath, Buffer.from(fileRes.data));
+        return true;
+    } catch { return false; }
+}
+
+module.exports.config = {
+    name: "mu",
+    version: "2.0.0",
+    hasPermssion: 0,
+    credits: "Van",
+    description: "Search YouTube and send audio as MP3",
+    commandCategory: "Media",
+    usages: "[song name]",
+    cooldowns: 20
+};
+
+module.exports.run = async function ({ api, event, args }) {
+    const { threadID, messageID } = event;
+    const query = args.join(" ").trim();
+
+    if (!query) return api.sendMessage(
+        "❌ اكتب اسم الأغنية.\nمثال: |mu faded",
+        threadID, messageID
+    );
+
+    let waitMsgID = null;
+    try {
+        const wi = await new Promise((res, rej) =>
+            api.sendMessage(`🔍 جاري البحث: ${query}...`, threadID, (e, i) => e ? rej(e) : res(i), messageID)
+        );
+        waitMsgID = wi.messageID;
+    } catch {}
+
+    let videoID = null, videoTitle = query, videoDuration = 0, videoChannel = "";
+
+    try {
+        const results = await ytSearch.GetListByKeyword(query, false, 10);
+        const items = (results?.items || []).filter(v => v.id && v.type !== "playlist");
+
+        const video = items.find(v => {
+            const secs = parseDuration(v.length?.simpleText);
+            return secs === 0 || secs <= MAX_DURATION_SEC;
+        }) || items[0];
+
+        if (!video) throw new Error("No results");
+
+        videoID = video.id;
+        videoTitle = video.title || query;
+        videoChannel = video.channelTitle || "";
+        videoDuration = parseDuration(video.length?.simpleText);
+    } catch {
         try { if (waitMsgID) api.unsendMessage(waitMsgID); } catch {}
+        return api.sendMessage("❌ لم يتم العثور على نتائج ليوتيوب.", threadID, messageID);
+    }
 
-        const durationStr = videoDuration ? secondsToTime(videoDuration) : "??:??";
+    if (videoDuration > MAX_DURATION_SEC) {
+        try { if (waitMsgID) api.unsendMessage(waitMsgID); } catch {}
+        return api.sendMessage(
+            `❌ الأغنية طويلة جداً (${formatDuration(videoDuration)}). الحد الأقصى ${formatDuration(MAX_DURATION_SEC)}.`,
+            threadID, messageID
+        );
+    }
 
+    const tmpId = `mu_${Date.now()}`;
+    const mp3Path = path.join(TMP_DIR, `${tmpId}.mp3`);
+    const videoURL = `https://www.youtube.com/watch?v=${videoID}`;
+
+    try {
+        if (waitMsgID) {
+            try { api.unsendMessage(waitMsgID); } catch {}
+            waitMsgID = null;
+        }
+        const wi2 = await new Promise((res, rej) =>
+            api.sendMessage(`⬇️ جاري التحميل: ${videoTitle}`, threadID, (e, i) => e ? rej(e) : res(i), messageID)
+        );
+        waitMsgID = wi2.messageID;
+    } catch {}
+
+    let success = false;
+
+    success = await downloadViaCobalt(videoURL, mp3Path);
+    if (!success) success = await downloadViaYtdl(videoID, mp3Path);
+    if (!success) success = await downloadViaSSYoutube(videoID, mp3Path);
+
+    try { if (waitMsgID) api.unsendMessage(waitMsgID); } catch {}
+
+    if (!success || !fs.existsSync(mp3Path)) {
+        cleanFile(mp3Path);
+        return api.sendMessage(
+            `❌ فشل تحميل: "${videoTitle}"\nالأغنية قد تكون محظورة أو غير متاحة.`,
+            threadID, messageID
+        );
+    }
+
+    try {
         await api.sendMessage({
-            body: `🎵 ${videoTitle}\n🎤 ${videoChannel}\n⏱ ${durationStr}`,
+            body: `🎵 ${videoTitle}\n🎤 ${videoChannel}\n⏱ ${videoDuration ? formatDuration(videoDuration) : "??"}`,
             attachment: [fs.createReadStream(mp3Path)]
         }, threadID, messageID);
-
-    } catch (err) {
-        try { if (waitMsgID) api.unsendMessage(waitMsgID); } catch {}
-        cleanFile(rawPath);
-
-        let errMsg = "❌ فشل تحميل الأغنية.";
-        if (err.message && err.message.includes("unavailable")) {
-            errMsg = "❌ هذا الفيديو غير متاح أو محظور في منطقتك.";
-        } else if (err.message && err.message.includes("age")) {
-            errMsg = "❌ هذا المحتوى مقيد بالعمر ولا يمكن تحميله.";
-        } else if (err.message && err.message.includes("private")) {
-            errMsg = "❌ هذا الفيديو خاص ولا يمكن الوصول إليه.";
-        }
-
-        api.sendMessage(errMsg, threadID, messageID);
-    } finally {
-        setTimeout(() => {
-            cleanFile(rawPath);
-            cleanFile(mp3Path);
-        }, 30000);
+    } catch {
+        api.sendMessage("❌ فشل إرسال الملف الصوتي.", threadID, messageID);
     }
+
+    setTimeout(() => cleanFile(mp3Path), 15000);
 };
