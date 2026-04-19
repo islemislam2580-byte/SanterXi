@@ -59,14 +59,16 @@ function startBot(message) {
         shell: true
     });
 
-   child.on("close",async (codeExit) => {
-      var x = 'codeExit'.replace('codeExit',codeExit);
+   child.on("close", async (codeExit) => {
+        var x = 'codeExit'.replace('codeExit', codeExit);
         if (codeExit == 1) return startBot("BOT RESTARTING!!!");
-         else if (x.indexOf(2) == 0) {
-           await new Promise(resolve => setTimeout(resolve, parseInt(x.replace(2,'')) * 1000));
-                 startBot("Bot has been activated please wait a moment!!!");
-       }
-         else return; 
+        else if (x.indexOf(2) == 0) {
+            await new Promise(resolve => setTimeout(resolve, parseInt(x.replace(2, '')) * 1000));
+            startBot("Bot has been activated please wait a moment!!!");
+        } else {
+            await new Promise(resolve => setTimeout(resolve, 5000));
+            startBot("BOT RESTARTING AFTER STOP!!!");
+        }
     });
 
     child.on("error", function (error) {

@@ -1,28 +1,52 @@
+const fs = require("fs");
+const path = require("path");
+
+const actionImgPath = path.join(__dirname, "data", "action.jpg");
+
 module.exports.config = {
     name: "kick",
-    version: "1.0.0",
+    version: "2.0.0",
     hasPermssion: 1,
     credits: "Santer",
-    description: "Kick a member from the group (reply to their message)",
+    description: "طرد عضو من الكروب (رد على رسالته)",
     commandCategory: "Admin",
-    usages: "(reply to member)",
+    usages: "(رد على رسالة العضو)",
     cooldowns: 3
 };
 
 module.exports.run = async function ({ api, event }) {
     const { threadID, messageID } = event;
 
-    if (!event.messageReply) return api.sendMessage("❌ Reply to the member's message to kick them.", threadID, messageID);
+    if (!event.messageReply) return api.sendMessage("❌ رد على رسالة العضو لطرده.", threadID, messageID);
 
     const targetID = String(event.messageReply.senderID);
     const botID = String(api.getCurrentUserID());
 
-    if (targetID === botID) return api.sendMessage("❌ I can't kick myself.", threadID, messageID);
+    if (targetID === botID) return api.sendMessage("❌ لا أستطيع طرد نفسي.", threadID, messageID);
 
     const globalAdmins = (global.config.ADMINBOT || []).map(String);
-    if (globalAdmins.includes(targetID)) return api.sendMessage("❌ Can't kick a bot admin.", threadID, messageID);
+    if (globalAdmins.includes(targetID)) return api.sendMessage("❌ لا يمكن طرد ادمن البوت.", threadID, messageID);
 
-    api.removeUserFromGroup(targetID, threadID, (err) => {
-        if (err) return api.sendMessage("❌ Could not kick this member. Make sure I have admin rights.", threadID, messageID);
+    let userName = targetID;
+    try {
+        const info = await api.getUserInfo(targetID);
+        if (info && info[targetID]) userName = info[targetID].name;
+    } catch {}
+
+    api.removeUserFromGroup(targetID, threadID, async (err) => {
+        if (err) return api.sendMessage("❌ فشل الطرد. تأكد أن البوت لديه صلاحية الادمن.", threadID, messageID);
+
+        const msgBody = `✅ تم طرد ${userName} من الكروب.`;
+
+        try {
+            if (fs.existsSync(actionImgPath)) {
+                return api.sendMessage({
+                    body: msgBody,
+                    attachment: fs.createReadStream(actionImgPath)
+                }, threadID, messageID);
+            }
+        } catch {}
+
+        api.sendMessage(msgBody, threadID, messageID);
     });
 };

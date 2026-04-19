@@ -377,15 +377,6 @@ function onBot({ models: botModel }) {
 
         global._lastActivity = Date.now();
 
-        global._watchdog = setInterval(() => {
-            const now = Date.now();
-            const elapsed = now - (global._lastActivity || now);
-            if (elapsed > 1000 * 60 * 12) {
-                try { logger("Watchdog: no activity for 12min — restarting", "[ ANTI-FLY ]"); } catch {}
-                process.exit(1);
-            }
-        }, 1000 * 60 * 2);
-
         global._keepAlive = setInterval(async () => {
             try {
                 await loginApiData.getUserInfo(loginApiData.getCurrentUserID());

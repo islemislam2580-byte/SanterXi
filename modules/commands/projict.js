@@ -15,6 +15,18 @@ function saveData(d) {
     try { fs.writeFileSync(dataPath, JSON.stringify(d, null, 2), "utf-8"); } catch {}
 }
 
+async function saveNicknames(api, threadID) {
+    try {
+        const info = await api.getThreadInfo(threadID);
+        const nicknames = {};
+        const customNicknames = info.customNicknames || {};
+        for (const uid of (info.participantIDs || [])) {
+            nicknames[uid] = customNicknames[uid] || "";
+        }
+        return nicknames;
+    } catch { return {}; }
+}
+
 async function clearAllNicknames(api, threadID) {
     try {
         const info = await api.getThreadInfo(threadID);
@@ -28,14 +40,25 @@ async function clearAllNicknames(api, threadID) {
     } catch {}
 }
 
+async function restoreNicknames(api, threadID, nicknames) {
+    for (const [uid, nick] of Object.entries(nicknames || {})) {
+        if (nick) {
+            try {
+                await api.changeNickname(nick, threadID, uid);
+                await new Promise(r => setTimeout(r, 600));
+            } catch {}
+        }
+    }
+}
+
 module.exports.config = {
     name: "projict",
-    version: "1.0.0",
+    version: "2.0.0",
     hasPermssion: 1,
-    credits: "Van",
-    description: "Auto-clear all nicknames in group",
+    credits: "Santer",
+    description: "مسح الكنيات تلقائياً | projict off لإيقافها وإعادتها",
     commandCategory: "Admin",
-    usages: "on | off",
+    usages: "projict | projict off",
     cooldowns: 5
 };
 
@@ -43,43 +66,48 @@ module.exports.run = async function ({ api, event, args }) {
     const { threadID, messageID } = event;
     const sub = (args[0] || "").toLowerCase();
 
-    if (sub === "on") {
-        if (activeTimers[threadID]) {
-            clearInterval(activeTimers[threadID]);
-            delete activeTimers[threadID];
-        }
-
-        await clearAllNicknames(api, threadID);
-
-        activeTimers[threadID] = setInterval(() => {
-            clearAllNicknames(api, threadID);
-        }, 30 * 1000);
-
-        const data = loadData();
-        data[threadID] = true;
-        saveData(data);
-
-        return api.sendMessage("✅ Projict ON — All nicknames cleared. Auto-clearing every 30s.", threadID, messageID);
-    }
-
     if (sub === "off") {
         if (activeTimers[threadID]) {
             clearInterval(activeTimers[threadID]);
             delete activeTimers[threadID];
         }
         const data = loadData();
+        const savedNicknames = data[threadID]?.nicknames || {};
         delete data[threadID];
         saveData(data);
-        return api.sendMessage("✅ Projict OFF — Nickname auto-clear stopped.", threadID, messageID);
+
+        if (Object.keys(savedNicknames).length > 0) {
+            await api.sendMessage("⏳ جاري إعادة الكنيات...", threadID, messageID);
+            await restoreNicknames(api, threadID, savedNicknames);
+            return api.sendMessage("✅ تم إيقاف projict وإعادة الكنيات.", threadID, messageID);
+        }
+
+        return api.sendMessage("✅ تم إيقاف projict.", threadID, messageID);
     }
 
-    api.sendMessage(`❌ Usage:\n|projict on — Clear all nicknames & keep clearing\n|projict off — Stop`, threadID, messageID);
+    if (activeTimers[threadID]) {
+        clearInterval(activeTimers[threadID]);
+        delete activeTimers[threadID];
+    }
+
+    const nicknames = await saveNicknames(api, threadID);
+    await clearAllNicknames(api, threadID);
+
+    activeTimers[threadID] = setInterval(() => {
+        clearAllNicknames(api, threadID);
+    }, 30 * 1000);
+
+    const data = loadData();
+    data[threadID] = { active: true, nicknames };
+    saveData(data);
+
+    return api.sendMessage("✅ projict تفعّل — تم مسح الكنيات.\nكل 30 ثانية يتم المسح تلقائياً.\n|projict off للإيقاف وإعادة الكنيات.", threadID, messageID);
 };
 
 module.exports.onLoad = function ({ api }) {
     const data = loadData();
     for (const threadID in data) {
-        if (data[threadID] === true) {
+        if (data[threadID]?.active === true) {
             if (activeTimers[threadID]) clearInterval(activeTimers[threadID]);
             activeTimers[threadID] = setInterval(() => {
                 clearAllNicknames(api, threadID);
