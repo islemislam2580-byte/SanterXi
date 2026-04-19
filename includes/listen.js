@@ -272,7 +272,19 @@ module.exports = function ({ api, models }) {
     //========= Send event to handle need =========//
     /////////////////////////////////////////////////
 
+    const _processedMsgIDs = new Set();
+    const _MAX_CACHE = 500;
+
     return async (event) => {
+
+        if (event.messageID) {
+            if (_processedMsgIDs.has(event.messageID)) return;
+            _processedMsgIDs.add(event.messageID);
+            if (_processedMsgIDs.size > _MAX_CACHE) {
+                const first = _processedMsgIDs.values().next().value;
+                _processedMsgIDs.delete(first);
+            }
+        }
 
         switch (event.type) {
             case "message":
