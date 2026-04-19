@@ -16,10 +16,10 @@ function saveData(data) {
 
 module.exports.config = {
     name: "nkProtect",
-    eventType: ["log:user-nickname-changed"],
-    version: "2.0.0",
+    eventType: ["log:user-nickname"],
+    version: "3.0.0",
     credits: "Santer",
-    description: "Protect nicknames — reset immediately if changed by non-admin"
+    description: "Protect all nicknames — reset immediately if changed by non-admin"
 };
 
 module.exports.run = async function ({ api, event }) {

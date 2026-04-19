@@ -180,6 +180,8 @@ const dataAdbox = require('./../../modules/commands/cache/data.json');
      Obj.getText = getText2
      usages = JSON.parse(fs.readFileSync(usgPath));
      fs.writeFileSync(usgPath, JSON.stringify(usages, null, 4));
+     try { api.sendTypingIndicator(threadID); } catch (e) {}
+     await new Promise(r => setTimeout(r, 2000));
      command.run(Obj);
      timestamps.set(senderID, dateNow);
      if (DeveloperMode == !![])
