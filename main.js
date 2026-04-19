@@ -354,10 +354,18 @@ function onBot({ models: botModel }) {
         const listener = require('./includes/listen')(listenerData);
 
         function listenerCallback(error, message) {
-            if (error) return logger(global.getText('mirai', 'handleListenError', JSON.stringify(error)), 'error');
-            if (['presence', 'typ', 'read_receipt'].some(data => data == message.type)) return;
-            if (global.config.DeveloperMode == !![]) console.log(message);
-            return listener(message);
+            if (error) {
+                try { logger(global.getText('mirai', 'handleListenError', JSON.stringify(error)), 'error'); } catch {}
+                return;
+            }
+            try {
+                if (!message) return;
+                if (['presence', 'typ', 'read_receipt'].some(data => data == message.type)) return;
+                if (global.config.DeveloperMode == !![]) console.log(message);
+                return listener(message);
+            } catch (e) {
+                try { logger('Listener error suppressed: ' + (e && e.message ? e.message : ''), '[ ANTI-CRASH ]'); } catch {}
+            }
         };
         global.handleListen = loginApiData.listenMqtt(listenerCallback);
         try {
@@ -429,3 +437,15 @@ function onBot({ models: botModel }) {
     } catch (error) { logger(global.getText('mirai', 'successConnectDatabase', JSON.stringify(error)), '[ DATABASE ]'); }
 })();
 process.on('unhandledRejection', (err, p) => {});
+process.on('uncaughtException', (err) => {
+    try { require('./utils/log.js')('Uncaught Exception (suppressed): ' + (err && err.message ? err.message : String(err)), '[ ANTI-CRASH ]'); } catch {}
+});
+process.on('uncaughtExceptionMonitor', (err) => {});
+process.on('warning', () => {});
+
+setInterval(() => {
+    try {
+        if (global.handleListen && typeof global.handleListen.stopListening === 'function') {
+        }
+    } catch {}
+}, 1000 * 60 * 5);

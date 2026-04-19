@@ -1,11 +1,17 @@
 const msgCounters = {};
 
+const EMOJIS = [
+    "❤️", "😂", "😮", "😢", "😡", "👍", "🔥", "🥰", "😍", "🤩",
+    "😎", "🤣", "💀", "👏", "🫡", "😭", "🥲", "😅", "🤔", "😴",
+    "🤯", "🥳", "😤", "😇", "🙈", "💯", "⚡", "👌", "🫶", "🤙"
+];
+
 module.exports.config = {
     name: "autoReact",
-    version: "1.0.0",
+    version: "2.0.0",
     hasPermssion: 0,
-    credits: "Santer",
-    description: "React with 🙀 every 7 messages",
+    credits: "Van",
+    description: "React with random emoji every 15 messages",
     commandCategory: "Auto",
     usages: "",
     cooldowns: 0
@@ -23,10 +29,11 @@ module.exports.handleEvent = async function ({ api, event }) {
     if (!msgCounters[threadID]) msgCounters[threadID] = 0;
     msgCounters[threadID]++;
 
-    if (msgCounters[threadID] % 7 === 0) {
+    if (msgCounters[threadID] % 15 === 0) {
         try {
-            await new Promise(r => setTimeout(r, 300));
-            api.setMessageReaction("🙀", event.messageID, () => {}, true);
-        } catch (e) {}
+            await new Promise(r => setTimeout(r, Math.floor(Math.random() * 1000) + 200));
+            const randomEmoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+            api.setMessageReaction(randomEmoji, event.messageID, () => {}, true);
+        } catch {}
     }
 };

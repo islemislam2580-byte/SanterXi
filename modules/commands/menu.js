@@ -1,8 +1,8 @@
 module.exports.config = {
     name: "menu",
-    version: "4.0.0",
+    version: "5.0.0",
     hasPermssion: 0,
-    credits: "Santer",
+    credits: "Van",
     description: "Show available commands",
     commandCategory: "Info",
     usages: "",
@@ -13,47 +13,48 @@ module.exports.run = async function ({ api, event }) {
     const { threadID, messageID } = event;
     const p = global.config.PREFIX || "|";
 
-    const menuText = `╔══════════════════╗
-║  🤖 Van Commands ║
-╚══════════════════╝
+    const stopTyping = api.sendTypingIndicator(threadID, () => {});
+    await new Promise(r => setTimeout(r, 1500));
+    try { if (stopTyping) stopTyping(); } catch {}
 
-🔧 【 Admin 】
-${p}nk [name] / ${p}nk off — Nickname lock
-${p}vx [name] / ${p}vx off — Group name lock
-${p}lock on/off — Bot access lock
-${p}kick — Kick member (reply)
-${p}admin — Promote to admin (reply)
-${p}re — Remove admin (reply)
-${p}ki — Leave this group
-${p}km — Leave ALL groups
-${p}ad — Add bot admin (reply)
-${p}ad re — Remove bot admin (reply)
+    const menuText = `╔══════════════════════╗
+║   🤖  Van Sama 👑   ║
+╚══════════════════════╝
 
-👥 【 Members 】
-${p}adduser [link/uid]
-${p}rn — Stop auto-rejoin
-${p}rn on — Enable auto-rejoin
+🔧 【 إدارة المجموعة 】
+${p}nk [اسم] / ${p}nk off — قفل النكنيم
+${p}vx [اسم] / ${p}vx off — قفل اسم المجموعة
+${p}lock on/off — قفل البوت
+${p}kick — طرد عضو (رد)
+${p}admin — ترقية لأدمن (رد)
+${p}re — إزالة أدمن (رد)
+${p}ki — خروج من هذه المجموعة
+${p}km — خروج من كل المجموعات
+${p}ad — إضافة أدمن بوت (رد)
+${p}adduser [رابط/UID] — إضافة عضو
 
-📢 【 Auto Send 】
-${p}sr [sec] [msg] / ${p}sr off
+👤 【 أعضاء 】
+${p}rn off — إيقاف الريجوين
+${p}rn on — تفعيل الريجوين
 
-🤖 【 AI 】
-${p}ai [question]
+📸 【 صور وميديا 】
+${p}pr — صورة البروفايل بجودة عالية (رد)
+${p}hd — تحسين جودة الصورة (رد)
 
-🖼 【 Media 】
-${p}hd — Enhance image (reply)
+🔁 【 تكرار تلقائي 】
+${p}sr [ثواني] [رسالة] / ${p}sr off — تكرار رسالة
+${p}sd [ثواني] — تكرار صورة/رسالة (رد) / ${p}sd off
 
-🛠 【 Dev 】
-${p}js [command] — Test command file
-${p}js eval [code] — Run JS code
+🤖 【 الذكاء الاصطناعي 】
+${p}ai [سؤال] — اسأل البوت
 
-ℹ️ 【 Info 】
-${p}id — Group & user IDs
-${p}up — Bot uptime
-${p}menu — This menu
+ℹ️ 【 معلومات 】
+${p}id — معرفات المجموعة والمستخدم
+${p}up — مدة تشغيل البوت
+${p}menu — هذه القائمة
 
-━━━━━━━━━━━━━━━━━━━━
-Van Sama 👑`;
+━━━━━━━━━━━━━━━━━━━━━━━━
+𝑽𝒂𝒏 𝑺𝒂𝒎𝒂 👑`;
 
     api.sendMessage(menuText, threadID, messageID);
 };
