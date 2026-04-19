@@ -129,12 +129,6 @@ module.exports.run = async function ({ api, event, Users }) {
         return;
     }
 
-    const lockDataPath = path.join(__dirname, "../commands/data/lockData.json");
-    try {
-        const lockData = JSON.parse(fs.readFileSync(lockDataPath, "utf-8"));
-        if (lockData[threadID] === true) return;
-    } catch {}
-
     let threadInfo = null;
     try { threadInfo = await api.getThreadInfo(threadID); } catch {}
 
