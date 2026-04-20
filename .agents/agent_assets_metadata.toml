@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "FC1ITulcvLjruAKp0yTIN"
+uri = "file://van-bot.tar.gz"
+type = "unspecified"
+title = "van-bot.tar.gz — ملفات البوت الكاملة"

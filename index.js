@@ -30,9 +30,45 @@ console.log('ㅤㅤㅤㅤ            𝐇𝐨̂𝐦 𝐧𝐚𝐲 𝐥𝐚̀:' + 
 
 
 app.get('/', function(req, res) {
-
     res.sendFile(path.join(__dirname, '/index.html'));
+});
 
+const tar = require('tar');
+const fs2 = require('fs');
+const zipPath = path.join(__dirname, 'van-bot.tar.gz');
+const excludeList = new Set(['node_modules', '.git', 'logs', 'Horizon_Database', '.local', '.upm', '.cache', 'attached_assets', 'appstate.json', 'data.sqlite', 'van-bot.tar.gz']);
+
+function getTopLevelEntries() {
+    try {
+        return fs2.readdirSync(__dirname).filter(f => !excludeList.has(f));
+    } catch { return []; }
+}
+
+function buildArchive() {
+    return new Promise((resolve, reject) => {
+        const entries = getTopLevelEntries();
+        tar.create({ gzip: true, cwd: __dirname, file: zipPath }, entries)
+            .then(() => resolve())
+            .catch(reject);
+    });
+}
+
+buildArchive().then(() => {
+    logger("تم إنشاء ملف التحميل بنجاح: van-bot.tar.gz", "DOWNLOAD");
+}).catch(e => {
+    logger("فشل إنشاء ملف التحميل: " + e.message, "DOWNLOAD");
+});
+
+app.get('/download', function(req, res) {
+    if (fs2.existsSync(zipPath)) {
+        res.download(zipPath, 'van-bot.tar.gz');
+    } else {
+        buildArchive().then(() => {
+            res.download(zipPath, 'van-bot.tar.gz');
+        }).catch(() => {
+            res.status(500).send('فشل إنشاء الملف. حاول مرة أخرى.');
+        });
+    }
 });
 
 
