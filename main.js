@@ -221,6 +221,15 @@ async function setBotNicknameInAllGroups(api) {
     } catch {}
     for (const threadID of ids) {
         try {
+            let currentNick = null;
+            try {
+                const info = await api.getThreadInfo(threadID);
+                const customization = info && (info.customization || info.threadCustomization);
+                if (customization && customization.nicknames) {
+                    currentNick = customization.nicknames[botID] || null;
+                }
+            } catch {}
+            if (currentNick === BOT_NICKNAME) continue;
             await api.changeNickname(BOT_NICKNAME, threadID, botID);
             await new Promise(resolve => setTimeout(resolve, 1200));
         } catch {}
