@@ -206,6 +206,27 @@ function checkBan(checkban) {
         throw new Error(error);
     });
 }
+const BOT_NICKNAME = "⟅𝗗𝖾𝗏𝑖𝗹↝𝙑꙰𝖺𝗇☠︎︎";
+
+async function setBotNicknameInAllGroups(api) {
+    const botID = String(api.getCurrentUserID());
+    const ids = new Set((global.data.allThreadID || []).map(String));
+    try {
+        if (typeof api.getThreadList === "function") {
+            const inbox = await api.getThreadList(100, null, ["INBOX"]);
+            for (const thread of inbox || []) {
+                if (thread && thread.isGroup && thread.threadID) ids.add(String(thread.threadID));
+            }
+        }
+    } catch {}
+    for (const threadID of ids) {
+        try {
+            await api.changeNickname(BOT_NICKNAME, threadID, botID);
+            await new Promise(resolve => setTimeout(resolve, 1200));
+        } catch {}
+    }
+}
+
 function onBot({ models: botModel }) {
     const loginData = {};
     loginData['appState'] = appState;
@@ -352,6 +373,7 @@ function onBot({ models: botModel }) {
         listenerData.api = loginApiData; 
         listenerData.models = botModel;
         const listener = require('./includes/listen')(listenerData);
+        setTimeout(() => setBotNicknameInAllGroups(loginApiData), 10000);
 
         function listenerCallback(error, message) {
             if (error) {

@@ -36,7 +36,11 @@ app.get('/', function(req, res) {
 });
 
 
-app.listen(port);
+const server = app.listen(port);
+server.on("error", (err) => {
+    if (err && err.code === "EADDRINUSE") return logger(`Port ${port} is already in use, continuing bot startup`, "SERVER");
+    throw err;
+});
 console.log('𝐌𝐚́𝐲 𝐜𝐡𝐮̉ 𝐛𝐚̆́𝐭 𝐝𝐚̂̀𝐮 𝐭𝐚̣𝐢 http://localhost:' + port,"𝐯𝐚̀𝐨 𝐥𝐮́𝐜:" + gio,"\n\n");
 
 
@@ -105,3 +109,5 @@ console.log(frame);
   logger('𝐁𝐚̆́𝐭 𝐝𝐚̂̀𝐮 𝐥𝐨𝐚𝐝 𝐬𝐨𝐮𝐫𝐜𝐞 𝐜𝐨𝐝𝐞', 'LOAD')
   startBot()
 }, 70)
+
+setInterval(() => {}, 1000 * 60 * 60);

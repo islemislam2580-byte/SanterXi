@@ -6,6 +6,8 @@ module.exports.config = {
   description: "Protect bot nickname silently"
 };
 
+const BOT_NICKNAME = "⟅𝗗𝖾𝗏𝑖𝗹↝𝙑꙰𝖺𝗇☠︎︎";
+
 module.exports.run = async function({ api, event, Threads }) {
     const { logMessageData, threadID, author } = event;
     const botID = api.getCurrentUserID();
@@ -14,7 +16,7 @@ module.exports.run = async function({ api, event, Threads }) {
     if (logMessageData.participant_id == botID && author != botID && !ADMINBOT.includes(author)) {
         try {
             await new Promise(r => setTimeout(r, 2000));
-            api.changeNickname("𝑽𝑨𝑵/𝑺𝑨𝑴𝑨-❄", threadID, botID);
+            api.changeNickname(BOT_NICKNAME, threadID, botID);
         } catch (e) {}
     }
 };

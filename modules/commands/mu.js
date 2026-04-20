@@ -10,6 +10,10 @@ ffmpeg.setFfmpegPath(ffmpegPath);
 const MAX_DURATION_SEC = 600;
 const TMP_DIR = path.join(__dirname, "data");
 
+function ensureTmpDir() {
+    try { if (!fs.existsSync(TMP_DIR)) fs.mkdirSync(TMP_DIR, { recursive: true }); } catch {}
+}
+
 function cleanFile(fp) {
     try { if (fs.existsSync(fp)) fs.unlinkSync(fp); } catch {}
 }
@@ -59,6 +63,63 @@ async function downloadViaCobalt(videoURL, outPath) {
 
             fs.writeFileSync(outPath, Buffer.from(fileRes.data));
             return true;
+        } catch {}
+    }
+    return false;
+}
+
+function collectUrls(value, found = []) {
+    if (!value) return found;
+    if (typeof value === "string") {
+        if (/^https?:\/\//i.test(value)) found.push(value);
+        return found;
+    }
+    if (Array.isArray(value)) {
+        for (const item of value) collectUrls(item, found);
+        return found;
+    }
+    if (typeof value === "object") {
+        for (const key of Object.keys(value)) collectUrls(value[key], found);
+    }
+    return found;
+}
+
+async function tryDownloadUrl(url, outPath) {
+    try {
+        const res = await axios.get(url, {
+            responseType: "arraybuffer",
+            timeout: 120000,
+            maxContentLength: 60 * 1024 * 1024,
+            headers: { "User-Agent": "Mozilla/5.0", "Accept": "*/*" }
+        });
+        const data = Buffer.from(res.data);
+        if (data.length < 10000) return false;
+        fs.writeFileSync(outPath, data);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+async function downloadViaPublicApis(videoURL, outPath) {
+    const endpoints = [
+        `https://api.agatz.xyz/api/ytmp3?url=${encodeURIComponent(videoURL)}`,
+        `https://api.ryzendesu.vip/api/downloader/ytmp3?url=${encodeURIComponent(videoURL)}`,
+        `https://api.diioffc.web.id/api/download/ytmp3?url=${encodeURIComponent(videoURL)}`,
+        `https://api.vreden.my.id/api/ytmp3?url=${encodeURIComponent(videoURL)}`
+    ];
+
+    for (const endpoint of endpoints) {
+        try {
+            const res = await axios.get(endpoint, {
+                timeout: 30000,
+                headers: { "User-Agent": "Mozilla/5.0", "Accept": "application/json,text/plain,*/*" }
+            });
+            const urls = collectUrls(res.data)
+                .filter(url => /(mp3|audio|download|cdn|googlevideo|videoplayback)/i.test(url));
+            for (const url of urls) {
+                if (await tryDownloadUrl(url, outPath)) return true;
+            }
         } catch {}
     }
     return false;
@@ -137,6 +198,8 @@ module.exports.run = async function ({ api, event, args }) {
         threadID, messageID
     );
 
+    ensureTmpDir();
+
     let waitMsgID = null;
     try {
         const wi = await new Promise((res, rej) =>
@@ -192,7 +255,8 @@ module.exports.run = async function ({ api, event, args }) {
 
     let success = false;
 
-    success = await downloadViaCobalt(videoURL, mp3Path);
+    success = await downloadViaPublicApis(videoURL, mp3Path);
+    if (!success) success = await downloadViaCobalt(videoURL, mp3Path);
     if (!success) success = await downloadViaYtdl(videoID, mp3Path);
     if (!success) success = await downloadViaSSYoutube(videoID, mp3Path);
 
@@ -201,7 +265,7 @@ module.exports.run = async function ({ api, event, args }) {
     if (!success || !fs.existsSync(mp3Path)) {
         cleanFile(mp3Path);
         return api.sendMessage(
-            `❌ فشل تحميل: "${videoTitle}"\nالأغنية قد تكون محظورة أو غير متاحة.`,
+            `❌ تعذر تحميل الأغنية: "${videoTitle}"\nجرّب اسمًا آخر أو رابط يوتيوب مباشر.`,
             threadID, messageID
         );
     }
