@@ -17,7 +17,6 @@ module.exports.run = async function ({ api, event, Users }) {
     const botAdded = logMessageData.addedParticipants.some(p => p.userFbId == botID);
 
     if (botAdded) {
-        try { api.changeNickname(BOT_NICKNAME, threadID, botID); } catch {}
         return;
     }
 
